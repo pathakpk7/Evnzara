@@ -14,8 +14,10 @@ import { InsightsModule } from './insights/insights.module';
 import { MemoriesModule } from './memories/memories.module';
 import { PublicModule } from './public/public.module';
 import { PaymentsModule } from './payments/payments.module';
+import { HealthController } from './health.controller';
 
 @Module({
+  controllers: [HealthController],
   imports: [
     PrismaModule,
     CommonModule,
