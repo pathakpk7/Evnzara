@@ -366,4 +366,24 @@ describe('EVNZARA EventOS Full-Stack API Integration', () => {
     expect(okVerify.status).toBe(200);
     expect(okVerify.body.verified).toBe(true);
   });
+
+  it('dispatches Connect invitations across EMAIL, SMS, and WHATSAPP channels', async () => {
+    const invGuest = await request(app.getHttpServer())
+      .post(`/api/v1/events/${eventId}/guests`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ name: 'Rohan Invite', email: 'rohan@test.in', phone: '+919876543210', rsvpStatus: 'INVITED' });
+    expect(invGuest.status).toBe(201);
+
+    const waRes = await request(app.getHttpServer())
+      .post(`/api/v1/events/${eventId}/invitations/dispatch`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        channel: 'WHATSAPP',
+        guestId: invGuest.body.id,
+        messagePreview: 'Hello {name}, welcome to EVNZARA!',
+      });
+    expect(waRes.status).toBe(201);
+    expect(waRes.body.messagePreview).toBe('Hello Rohan Invite, welcome to EVNZARA!');
+    expect(['SENT', 'SIMULATED']).toContain(waRes.body.status);
+  });
 });

@@ -4,6 +4,7 @@ import * as QRCode from 'qrcode';
 import { PrismaService } from '../prisma/prisma.service';
 import { AccessControlService } from '../common/access-control.service';
 import { AuditService } from '../common/audit.service';
+import { MessagingProvider } from './messaging.provider';
 import {
   CreateGuestDto,
   CreateTicketTierDto,
@@ -23,6 +24,7 @@ export class ConnectService {
     private readonly prisma: PrismaService,
     private readonly access: AccessControlService,
     private readonly audit: AuditService,
+    private readonly messaging: MessagingProvider,
   ) {}
 
   async listGuests(userId: string, eventId: string) {
@@ -138,7 +140,7 @@ export class ConnectService {
   }
 
   async dispatchInvitation(userId: string, eventId: string, dto: DispatchInvitationDto) {
-    await this.access.assertEventAccess(userId, eventId, [
+    const { event } = await this.access.assertEventAccess(userId, eventId, [
       'OWNER',
       'ADMIN',
       'PLANNER',
@@ -150,19 +152,31 @@ export class ConnectService {
         where: { id: dto.guestId, eventId },
       });
       if (!guest) throw new NotFoundException('Guest not found');
-      return this.prisma.invitationLog.create({
+
+      const personalized = dto.messagePreview.replace('{name}', guest.name);
+      const delivery = await this.messaging.send({
+        channel: dto.channel,
+        eventTitle: event.title,
+        guestName: guest.name,
+        email: guest.email,
+        phone: guest.phone,
+        message: personalized,
+      });
+
+      const log = await this.prisma.invitationLog.create({
         data: {
           eventId,
           guestId: guest.id,
           channel: dto.channel,
-          status: 'SENT',
-          messagePreview: dto.messagePreview,
+          status: delivery.status,
+          messagePreview: personalized,
         },
         include: { guest: { select: { id: true, name: true } } },
       });
+      return { ...log, provider: delivery.provider, detail: delivery.detail };
     }
 
-    // Broadcast log to all invited/pending guests
+    // Broadcast to all invited/pending guests
     const pendingGuests = await this.prisma.guest.findMany({
       where: { eventId, rsvpStatus: { in: ['INVITED', 'MAYBE'] } },
     });
@@ -171,25 +185,34 @@ export class ConnectService {
         data: {
           eventId,
           channel: dto.channel,
-          status: 'SENT',
+          status: dto.channel === 'SHARE_LINK' ? 'SENT' : 'SIMULATED',
           messagePreview: dto.messagePreview,
         },
       });
     }
 
     const logs = await Promise.all(
-      pendingGuests.map((guest) =>
-        this.prisma.invitationLog.create({
+      pendingGuests.map(async (guest) => {
+        const personalized = dto.messagePreview.replace('{name}', guest.name);
+        const delivery = await this.messaging.send({
+          channel: dto.channel,
+          eventTitle: event.title,
+          guestName: guest.name,
+          email: guest.email,
+          phone: guest.phone,
+          message: personalized,
+        });
+        return this.prisma.invitationLog.create({
           data: {
             eventId,
             guestId: guest.id,
             channel: dto.channel,
-            status: 'SENT',
-            messagePreview: dto.messagePreview.replace('{name}', guest.name),
+            status: delivery.status,
+            messagePreview: personalized,
           },
           include: { guest: { select: { id: true, name: true } } },
-        }),
-      ),
+        });
+      }),
     );
     return { count: logs.length, logs };
   }
