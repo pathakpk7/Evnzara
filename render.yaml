@@ -4,7 +4,7 @@ services:
     runtime: node
     plan: free
     region: singapore
-    buildCommand: corepack enable && pnpm install --frozen-lockfile --prod=false && pnpm --filter @evnzara/api db:generate && pnpm --filter @evnzara/api build
+    buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm --filter @evnzara/api db:generate && pnpm --filter @evnzara/api build
     startCommand: pnpm --filter @evnzara/api start
     healthCheckPath: /api/v1/health
     envVars:
