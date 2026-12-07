@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="720" viewBox="0 0 960 720" fill="none">
+  <defs>
+    <radialGradient id="bgGlow" cx="85%" cy="14%" r="75%">
+      <stop offset="0%" stop-color="#165788" stop-opacity="0.88" />
+      <stop offset="55%" stop-color="#091828" />
+      <stop offset="100%" stop-color="#050D16" />
+    </radialGradient>
+    <linearGradient id="cardGradA" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#165788" />
+      <stop offset="100%" stop-color="#0B1B2B" />
+    </linearGradient>
+    <linearGradient id="cardGradB" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2D2D3D" />
+      <stop offset="100%" stop-color="#165788" stop-opacity="0.6" />
+    </linearGradient>
+  </defs>
+
+  <rect width="960" height="720" rx="28" fill="url(#bgGlow)" />
+  <rect x="14" y="14" width="932" height="692" rx="22" stroke="rgba(207,170,124,0.28)" stroke-width="2" />
+
+  <!-- Top Header + EVNZARA Geometric Mark -->
+  <g transform="translate(64, 52) scale(0.32)">
+    <polygon points="14,24 40,39 40,151 14,136" fill="#FFFFFF" />
+    <polygon points="41.5,39 106,2 106,28 41.5,65" fill="#FFFFFF" />
+    <polygon points="41.5,82 106,45 106,71 64,95" fill="#FFFFFF" />
+    <polygon points="41.5,125 106,88 106,114 41.5,151" fill="#FFFFFF" />
+  </g>
+  <text x="116" y="88" fill="#CFAA7C" font-size="16" font-weight="700" letter-spacing="2.5" font-family="system-ui, sans-serif">MODULE 04 • LIVE ON-SITE OPS</text>
+  <text x="894" y="92" text-anchor="end" fill="rgba(255,255,255,0.22)" font-size="44" font-weight="800" font-family="monospace">04</text>
+
+  <!-- Title -->
+  <text x="64" y="168" fill="#FFFFFF" font-size="52" font-weight="800" font-family="system-ui, sans-serif">Evnzara Command</text>
+
+  <!-- Bespoke Module Visual -->
+  
+      <rect x="64" y="210" width="832" height="190" rx="18" fill="rgba(255,255,255,0.04)" stroke="rgba(207,170,124,0.28)" />
+      <circle cx="176" cy="305" r="64" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="14" />
+      <circle cx="176" cy="305" r="64" fill="none" stroke="#CFAA7C" stroke-width="14" stroke-dasharray="320 402" stroke-linecap="round" />
+      <text x="176" y="314" text-anchor="middle" fill="#FFFFFF" font-size="28" font-weight="800" font-family="system-ui, sans-serif">80%</text>
+      <text x="278" y="268" fill="#9FD1F5" font-size="15" font-weight="700" font-family="system-ui, sans-serif">LIVE GATE TELEMETRY</text>
+      <text x="278" y="308" fill="#FFFFFF" font-size="28" font-weight="800" font-family="system-ui, sans-serif">480 / 600 Checked In</text>
+      <text x="278" y="344" fill="#6EE7B7" font-size="17" font-family="system-ui, sans-serif">● Duplicate Scan Protection Active • 0 Open Incidents</text>
+    
+
+  <!-- Description Footer -->
+  <text x="64" y="468" fill="rgba(255,255,255,0.88)" font-size="25" font-weight="500" font-family="system-ui, sans-serif">Real-time QR pass check-in desk, live occupancy</text>
+  <text x="64" y="504" fill="rgba(255,255,255,0.88)" font-size="25" font-weight="500" font-family="system-ui, sans-serif">telemetry &amp; incident escalation log.</text>
+
+  <!-- Bottom EVNZARA Pill -->
+  <rect x="64" y="576" width="236" height="48" rx="24" fill="rgba(22,87,136,0.35)" stroke="#CFAA7C" stroke-width="1.5" />
+  <text x="182" y="606" text-anchor="middle" fill="#CFAA7C" font-size="16" font-weight="700" font-family="system-ui, sans-serif">EVNZARA EventOS v1.0</text>
+  <text x="894" y="606" text-anchor="end" fill="rgba(255,255,255,0.45)" font-size="16" font-family="system-ui, sans-serif">Drag, scroll, or click card to inspect</text>
+</svg>

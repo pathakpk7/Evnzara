@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="720" viewBox="0 0 960 720" fill="none">
+  <defs>
+    <radialGradient id="bgGlow" cx="85%" cy="14%" r="75%">
+      <stop offset="0%" stop-color="#165788" stop-opacity="0.88" />
+      <stop offset="55%" stop-color="#091828" />
+      <stop offset="100%" stop-color="#050D16" />
+    </radialGradient>
+    <linearGradient id="cardGradA" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#165788" />
+      <stop offset="100%" stop-color="#0B1B2B" />
+    </linearGradient>
+    <linearGradient id="cardGradB" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2D2D3D" />
+      <stop offset="100%" stop-color="#165788" stop-opacity="0.6" />
+    </linearGradient>
+  </defs>
+
+  <rect width="960" height="720" rx="28" fill="url(#bgGlow)" />
+  <rect x="14" y="14" width="932" height="692" rx="22" stroke="rgba(207,170,124,0.28)" stroke-width="2" />
+
+  <!-- Top Header + EVNZARA Geometric Mark -->
+  <g transform="translate(64, 52) scale(0.32)">
+    <polygon points="14,24 40,39 40,151 14,136" fill="#FFFFFF" />
+    <polygon points="41.5,39 106,2 106,28 41.5,65" fill="#FFFFFF" />
+    <polygon points="41.5,82 106,45 106,71 64,95" fill="#FFFFFF" />
+    <polygon points="41.5,125 106,88 106,114 41.5,151" fill="#FFFFFF" />
+  </g>
+  <text x="116" y="88" fill="#CFAA7C" font-size="16" font-weight="700" letter-spacing="2.5" font-family="system-ui, sans-serif">MODULE 06 • PREDICTIVE ANALYTICS</text>
+  <text x="894" y="92" text-anchor="end" fill="rgba(255,255,255,0.22)" font-size="44" font-weight="800" font-family="monospace">06</text>
+
+  <!-- Title -->
+  <text x="64" y="168" fill="#FFFFFF" font-size="52" font-weight="800" font-family="system-ui, sans-serif">Evnzara Insights</text>
+
+  <!-- Bespoke Module Visual -->
+  
+      <rect x="64" y="210" width="832" height="190" rx="18" fill="rgba(255,255,255,0.04)" stroke="rgba(207,170,124,0.28)" />
+      <rect x="98" y="315" width="76" height="60" rx="8" fill="#165788" />
+      <rect x="196" y="285" width="76" height="90" rx="8" fill="#1D6CA7" />
+      <rect x="294" y="255" width="76" height="120" rx="8" fill="#2A7DB9" />
+      <rect x="392" y="232" width="76" height="143" rx="8" fill="#CFAA7C" />
+      <text x="510" y="268" fill="#CFAA7C" font-size="15" font-weight="700" font-family="system-ui, sans-serif">PORTFOLIO P&amp;L &amp; FUNNEL</text>
+      <text x="510" y="308" fill="#FFFFFF" font-size="28" font-weight="800" font-family="system-ui, sans-serif">94% RSVP Conversion</text>
+      <text x="510" y="344" fill="rgba(255,255,255,0.7)" font-size="17" font-family="system-ui, sans-serif">Burn Rate Alerts • Forecast Attendance • CSV</text>
+    
+
+  <!-- Description Footer -->
+  <text x="64" y="468" fill="rgba(255,255,255,0.88)" font-size="25" font-weight="500" font-family="system-ui, sans-serif">Portfolio P&amp;L, RSVP-to-attendance conversion</text>
+  <text x="64" y="504" fill="rgba(255,255,255,0.88)" font-size="25" font-weight="500" font-family="system-ui, sans-serif">funnel, burn-rate alerts &amp; CSV export.</text>
+
+  <!-- Bottom EVNZARA Pill -->
+  <rect x="64" y="576" width="236" height="48" rx="24" fill="rgba(22,87,136,0.35)" stroke="#CFAA7C" stroke-width="1.5" />
+  <text x="182" y="606" text-anchor="middle" fill="#CFAA7C" font-size="16" font-weight="700" font-family="system-ui, sans-serif">EVNZARA EventOS v1.0</text>
+  <text x="894" y="606" text-anchor="end" fill="rgba(255,255,255,0.45)" font-size="16" font-family="system-ui, sans-serif">Drag, scroll, or click card to inspect</text>
+</svg>

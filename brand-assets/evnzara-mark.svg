@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 156" fill="none" role="img" aria-label="EVNZARA Logo Mark">
+  <!-- Left isometric vertical spine -->
+  <polygon points="14,24 40,39 40,151 14,136" fill="currentColor" />
+  <!-- Top isometric arm -->
+  <polygon points="41.5,39 106,2 106,28 41.5,65" fill="currentColor" />
+  <!-- Middle isometric arm with architectural bevel -->
+  <polygon points="41.5,82 106,45 106,71 64,95" fill="currentColor" />
+  <!-- Bottom isometric arm -->
+  <polygon points="41.5,125 106,88 106,114 41.5,151" fill="currentColor" />
+</svg>

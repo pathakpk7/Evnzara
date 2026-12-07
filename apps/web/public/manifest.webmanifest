@@ -1,0 +1,9 @@
+{
+  "name": "EVNZARA — Event Business Operating System",
+  "short_name": "EVNZARA",
+  "description": "Every Event. Beyond Expectations. EventOS for agencies, clients, vendors, and live operations.",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#050D16",
+  "theme_color": "#165788"
+}

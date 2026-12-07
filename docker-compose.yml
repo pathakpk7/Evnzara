@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: evnzara-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: evnzara
+      POSTGRES_PASSWORD: evnzara_dev_password
+      POSTGRES_DB: evnzara
+    ports:
+      - "5432:5432"
+    volumes:
+      - evnzara_pgdata:/var/lib/postgresql/data
+
+volumes:
+  evnzara_pgdata:

@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+:root {
+  --evz-navy: #050d16;
+  --evz-ocean: #165788;
+  --evz-white: #ffffff;
+  --evz-gold: #cfaa7c;
+  --evz-charcoal: #2d2d3d;
+  --evz-surface: #0b1623;
+  --evz-border: rgba(207, 170, 124, 0.18);
+  --font-jakarta: 'Plus Jakarta Sans', 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+html,
+body {
+  background-color: var(--evz-navy);
+  color: var(--evz-white);
+  font-family: var(--font-jakarta);
+  -webkit-font-smoothing: antialiased;
+}
+
+.evz-atmospheric-bg {
+  background-color: #050d16;
+  background-image:
+    radial-gradient(circle at 88% 10%, rgba(22, 87, 136, 0.42) 0%, rgba(22, 87, 136, 0.08) 38%, transparent 65%),
+    radial-gradient(circle at 12% 88%, rgba(207, 170, 124, 0.08) 0%, transparent 45%);
+}
+
+.evz-card {
+  background: linear-gradient(180deg, rgba(16, 28, 43, 0.92) 0%, rgba(9, 19, 31, 0.96) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.75);
+}
+
+.evz-card-charcoal {
+  background-color: #2d2d3d;
+  border: 1px solid rgba(207, 170, 124, 0.25);
+}
+
+.evz-btn-primary {
+  background: linear-gradient(135deg, #165788 0%, #1d6ca7 100%);
+  color: #ffffff;
+  transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+}
+
+.evz-btn-primary:hover {
+  filter: brightness(1.1);
+  box-shadow: 0 8px 24px -8px rgba(22, 87, 136, 0.75);
+}
+
+.evz-btn-gold {
+  border: 1px solid rgba(207, 170, 124, 0.55);
+  color: #cfaa7c;
+  background: rgba(207, 170, 124, 0.06);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.evz-btn-gold:hover {
+  background: rgba(207, 170, 124, 0.14);
+  border-color: #cfaa7c;
+}
+
+.evz-input {
+  background: rgba(5, 13, 22, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  border-radius: 0.65rem;
+  padding: 0.625rem 0.875rem;
+  font-size: 0.875rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.evz-input:focus {
+  outline: none;
+  border-color: #165788;
+  box-shadow: 0 0 0 3px rgba(22, 87, 136, 0.28);
+}
+
+.evz-input::placeholder {
+  color: rgba(255, 255, 255, 0.38);
+}
