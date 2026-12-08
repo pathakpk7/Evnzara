@@ -1,7 +1,20 @@
 export const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+  process.env.NEXT_PUBLIC_API_URL ||
+  (process.env.NEXT_PUBLIC_VERCEL_ENV ? '/api/v1' : 'http://localhost:4000/api/v1');
 
 export const ASSET_BASE = API_BASE.replace(/\/api\/v1$/, '');
+
+/**
+ * Resolves the API URL for both browser client calls and Next.js server functions.
+ * On Vercel server functions, uses the injected `API_URL` service binding when available.
+ */
+export function resolveApiUrl(path: string): string {
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  if (typeof window === 'undefined' && process.env.API_URL) {
+    return new URL(`/api/v1${normalized}`, process.env.API_URL).toString();
+  }
+  return `${API_BASE}${normalized}`;
+}
 
 export function getStoredToken(): string | null {
   if (typeof window === 'undefined') return null;
@@ -44,7 +57,7 @@ export async function apiFetch<T>(
     headers.set('Authorization', `Bearer ${token}`);
   }
 
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await fetch(resolveApiUrl(path), {
     ...options,
     headers,
     credentials: 'include',

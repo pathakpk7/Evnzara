@@ -32,6 +32,12 @@ export class MemoriesService {
     });
   }
 
+  private getUploadsDir(): string {
+    return process.env.VERCEL
+      ? path.join('/tmp', 'evnzara-uploads')
+      : path.join(process.cwd(), 'uploads');
+  }
+
   private async storeUploadedFile(eventId: string, file: Express.Multer.File): Promise<string> {
     if (this.hasCloudinaryConfig()) {
       this.configureCloudinary();
@@ -55,7 +61,7 @@ export class MemoriesService {
       });
     }
 
-    const uploadsDir = path.join(process.cwd(), 'uploads');
+    const uploadsDir = this.getUploadsDir();
     if (!fs.existsSync(uploadsDir)) {
       fs.mkdirSync(uploadsDir, { recursive: true });
     }
@@ -183,7 +189,7 @@ export class MemoriesService {
         }
       }
     } else if (existing.fileUrl.startsWith('/uploads/')) {
-      const localPath = path.join(process.cwd(), 'uploads', path.basename(existing.fileUrl));
+      const localPath = path.join(this.getUploadsDir(), path.basename(existing.fileUrl));
       if (fs.existsSync(localPath)) {
         fs.unlinkSync(localPath);
       }
