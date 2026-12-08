@@ -378,12 +378,12 @@ describe('EVNZARA EventOS Full-Stack API Integration', () => {
       .post(`/api/v1/events/${eventId}/invitations/dispatch`)
       .set('Authorization', `Bearer ${token}`)
       .send({
-        channel: 'WHATSAPP',
+        channel: 'SHARE_LINK',
         guestId: invGuest.body.id,
         messagePreview: 'Hello {name}, welcome to EVNZARA!',
       });
     expect(waRes.status).toBe(201);
     expect(waRes.body.messagePreview).toBe('Hello Rohan Invite, welcome to EVNZARA!');
-    expect(['SENT', 'SIMULATED']).toContain(waRes.body.status);
+    expect(waRes.body.status).toBe('SENT');
   });
 });
