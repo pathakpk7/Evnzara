@@ -129,7 +129,16 @@ export class MessagingProvider {
         ? twilioWaFrom
         : `whatsapp:${this.normalizeE164(twilioWaFrom)}`;
       const to = `whatsapp:${this.normalizeE164(input.phone)}`;
-      return this.sendTwilioMessage(twilioSid, twilioToken, from, to, input.message, 'TWILIO_WHATSAPP');
+      const contentSid = process.env.TWILIO_WHATSAPP_CONTENT_SID?.trim();
+      return this.sendTwilioMessage(
+        twilioSid,
+        twilioToken,
+        from,
+        to,
+        input.message,
+        'TWILIO_WHATSAPP',
+        contentSid,
+      );
     }
 
     return { status: 'SIMULATED', provider: 'WHATSAPP_UNCONFIGURED' };
@@ -190,9 +199,13 @@ export class MessagingProvider {
     to: string,
     body: string,
     provider: string,
+    contentSid?: string,
   ): Promise<DeliveryResult> {
     const auth = Buffer.from(`${sid}:${token}`).toString('base64');
-    const form = new URLSearchParams({ To: to, From: from, Body: body });
+    const formParams: Record<string, string> = contentSid
+      ? { To: to, From: from, ContentSid: contentSid }
+      : { To: to, From: from, Body: body };
+    const form = new URLSearchParams(formParams);
     try {
       const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
         method: 'POST',

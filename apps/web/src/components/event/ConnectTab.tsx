@@ -141,11 +141,24 @@ export function ConnectTab({
 
   const dispatchInvite = async (e: React.FormEvent) => {
     e.preventDefault();
-    await apiFetch(`/events/${eventId}/invitations/dispatch`, {
+    const res = await apiFetch<{
+      status?: string;
+      count?: number;
+      logs?: Array<{ status: string }>;
+    }>(`/events/${eventId}/invitations/dispatch`, {
       method: 'POST',
       body: JSON.stringify({ channel, messagePreview: msgPreview }),
     });
-    setNotice(`Invitation wave dispatched via ${channel}.`);
+    if (res.logs?.length) {
+      const sentCount = res.logs.filter((l) => l.status === 'SENT').length;
+      const failedCount = res.logs.filter((l) => l.status === 'FAILED').length;
+      const skippedCount = res.logs.filter((l) => l.status === 'SKIPPED').length;
+      setNotice(
+        `Dispatched ${channel} wave (${res.logs.length} total): ${sentCount} sent, ${failedCount} failed, ${skippedCount} skipped.`,
+      );
+    } else {
+      setNotice(`Invitation wave dispatched via ${channel}.`);
+    }
     await load();
   };
 
@@ -475,6 +488,55 @@ export function ConnectTab({
                     </div>
                   </div>
                 ))}
+              </div>
+            )}
+          </div>
+
+          {/* Invitation Delivery Logs */}
+          <div className="evz-card rounded-2xl p-5 space-y-3">
+            <h3 className="text-sm font-bold">Invitation Delivery Logs ({invitations.length})</h3>
+            {invitations.length === 0 ? (
+              <p className="text-xs text-white/50">No invitations dispatched yet.</p>
+            ) : (
+              <div className="space-y-2 max-h-64 overflow-y-auto pr-1 text-xs">
+                {invitations.map((inv) => {
+                  const statusTone =
+                    inv.status === 'SENT'
+                      ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                      : inv.status === 'FAILED'
+                      ? 'bg-red-500/15 text-red-300 border-red-500/30'
+                      : inv.status === 'SKIPPED'
+                      ? 'bg-amber-500/15 text-amber-200 border-amber-500/30'
+                      : 'bg-white/10 text-white/70 border-white/15';
+                  return (
+                    <div
+                      key={inv.id}
+                      className="p-3 rounded-xl bg-white/[0.03] border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-semibold">
+                            {inv.guest?.name || 'All Pending Guests'}
+                          </span>
+                          <span className="text-[10px] px-2 py-0.5 rounded bg-[#165788]/30 text-[#9fd1f5]">
+                            {inv.channel}
+                          </span>
+                          <span className="text-[10px] text-white/45">
+                            {new Date(inv.sentAt).toLocaleString()}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-white/60 truncate mt-1">
+                          {inv.messagePreview}
+                        </p>
+                      </div>
+                      <span
+                        className={`text-[10px] font-semibold px-2.5 py-0.5 rounded-full border shrink-0 self-start sm:self-center ${statusTone}`}
+                      >
+                        {inv.status}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
