@@ -1,7 +1,7 @@
 import { Controller, Get, Param, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AuthGuard } from '../common/guards/auth.guard';
-import { AuthUserPayload, CurrentUser } from '../common/decorators/auth.decorators';
+import { type AuthUserPayload, CurrentUser } from '../common/decorators/auth.decorators';
 import { InsightsService } from './insights.service';
 
 @ApiTags('Evnzara Insights (Analytics & Predictive Signals)')

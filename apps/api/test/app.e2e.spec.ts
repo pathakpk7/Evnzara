@@ -2,9 +2,9 @@
 import 'reflect-metadata';
 import { Test } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
-import * as cookieParser from 'cookie-parser';
+import cookieParser from 'cookie-parser';
 import * as crypto from 'crypto';
-import * as request from 'supertest';
+import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
 
@@ -385,5 +385,26 @@ describe('EVNZARA EventOS Full-Stack API Integration', () => {
     expect(waRes.status).toBe(201);
     expect(waRes.body.messagePreview).toBe('Hello Rohan Invite, welcome to EVNZARA!');
     expect(waRes.body.status).toBe('SENT');
+  });
+
+  it('supports forgot-password request and authenticated change-password', async () => {
+    const forgotRes = await request(app.getHttpServer())
+      .post('/api/v1/auth/forgot-password')
+      .send({ email: 'nonexistent-check@evnzara.app' });
+    expect(forgotRes.status).toBe(200);
+    expect(forgotRes.body.sent).toBe(true);
+
+    const changeRes = await request(app.getHttpServer())
+      .post('/api/v1/auth/change-password')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ currentPassword: 'Password123', newPassword: 'Password456' });
+    expect(changeRes.status).toBe(200);
+    expect(changeRes.body.updated).toBe(true);
+
+    const reLogin = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({ email: uniqueEmail, password: 'Password456' });
+    expect(reLogin.status).toBe(200);
+    expect(reLogin.body.token).toBeTruthy();
   });
 });

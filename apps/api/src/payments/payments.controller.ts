@@ -1,6 +1,6 @@
 import { Body, Controller, Headers, HttpCode, Post, RawBodyRequest, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { Request } from 'express';
+import type { Request } from 'express';
 import { AuthGuard } from '../common/guards/auth.guard';
 import { CreateRazorpayOrderDto, VerifyRazorpayPaymentDto } from './dto/payments.dto';
 import { PaymentsService } from './payments.service';

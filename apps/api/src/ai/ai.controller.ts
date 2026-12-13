@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AuthGuard } from '../common/guards/auth.guard';
-import { AuthUserPayload, CurrentUser } from '../common/decorators/auth.decorators';
+import { type AuthUserPayload, CurrentUser } from '../common/decorators/auth.decorators';
 import { AiService } from './ai.service';
 import { AiAssistDto, ApplyAiSessionDto, OrgAiQueryDto } from './dto/ai.dto';
 

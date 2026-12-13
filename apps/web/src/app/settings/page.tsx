@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Activity, CheckCircle2, CreditCard, Shield, UserPlus } from 'lucide-react';
+import { Activity, CheckCircle2, CreditCard, KeyRound, Shield, UserPlus } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { apiFetch, formatMoney } from '@/lib/api';
 import { openRazorpayCheckout } from '@/lib/razorpay';
@@ -85,6 +85,9 @@ function SettingsContent({ orgId, refreshUser }: { orgId: string; refreshUser: (
   const [memberRole, setMemberRole] = useState('PLANNER');
   const [billingCycle, setBillingCycle] = useState<'MONTHLY' | 'ANNUAL'>('MONTHLY');
   const [payingPlan, setPayingPlan] = useState<string | null>(null);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [changingPwd, setChangingPwd] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -206,6 +209,26 @@ function SettingsContent({ orgId, refreshUser }: { orgId: string; refreshUser: (
       setError(err instanceof Error ? err.message : 'Failed to update plan');
     } finally {
       setPayingPlan(null);
+    }
+  };
+
+  const changePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setMessage(null);
+    setChangingPwd(true);
+    try {
+      const res = await apiFetch<{ message: string }>('/auth/change-password', {
+        method: 'POST',
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      setCurrentPassword('');
+      setNewPassword('');
+      setMessage(res.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to change password');
+    } finally {
+      setChangingPwd(false);
     }
   };
 
@@ -436,6 +459,39 @@ function SettingsContent({ orgId, refreshUser }: { orgId: string; refreshUser: (
           </div>
         </div>
       </div>
+      {/* Account Security (Change Password) */}
+      <form onSubmit={changePassword} className="evz-card rounded-2xl p-5 space-y-3">
+        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#CFAA7C]">
+          <KeyRound size={14} />
+          <span>Account Security — Change Password</span>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <input
+            type="password"
+            required
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+            placeholder="Current password"
+            className="evz-input w-full"
+          />
+          <input
+            type="password"
+            required
+            minLength={6}
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            placeholder="New password (min 6 chars)"
+            className="evz-input w-full"
+          />
+          <button
+            type="submit"
+            disabled={changingPwd}
+            className="evz-btn-primary py-2.5 rounded-xl text-xs font-semibold disabled:opacity-50"
+          >
+            {changingPwd ? 'Updating...' : 'Update Password'}
+          </button>
+        </div>
+      </form>
     </div>
   );
 }

@@ -1,9 +1,18 @@
 {
-  "name": "EVNZARA — Event Business Operating System",
+  "name": "EVNZARA Pocket — Event Ops App",
   "short_name": "EVNZARA",
-  "description": "Every Event. Beyond Expectations. EventOS for agencies, clients, vendors, and live operations.",
-  "start_url": "/dashboard",
+  "description": "Streamlined live operations companion for EVNZARA agencies: tasks, gate QR check-in, incidents, field expenses, and Cloudinary photo capture.",
+  "start_url": "/app",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#050D16",
-  "theme_color": "#165788"
+  "theme_color": "#165788",
+  "icons": [
+    {
+      "src": "/evnzara-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" fill="none" role="img" aria-label="EVNZARA App Icon">
+  <rect width="192" height="192" rx="40" fill="#050D16" />
+  <g transform="translate(36, 18)">
+    <polygon points="14,24 40,39 40,151 14,136" fill="#FFFFFF" />
+    <polygon points="41.5,39 106,2 106,28 41.5,65" fill="#FFFFFF" />
+    <polygon points="41.5,82 106,45 106,71 64,95" fill="#CFAA7C" />
+    <polygon points="41.5,125 106,88 106,114 41.5,151" fill="#FFFFFF" />
+  </g>
+</svg>

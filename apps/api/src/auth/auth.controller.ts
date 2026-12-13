@@ -2,17 +2,24 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   HttpCode,
   Post,
   Res,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { Response } from 'express';
+import type { Response } from 'express';
 import { AuthService } from './auth.service';
-import { LoginDto, RegisterDto } from './dto/auth.dto';
+import {
+  ChangePasswordDto,
+  ForgotPasswordDto,
+  LoginDto,
+  RegisterDto,
+  ResetPasswordDto,
+} from './dto/auth.dto';
 import { AuthGuard } from '../common/guards/auth.guard';
-import { AuthUserPayload, CurrentUser } from '../common/decorators/auth.decorators';
+import { type AuthUserPayload, CurrentUser } from '../common/decorators/auth.decorators';
 
 const COOKIE_NAME = 'evnzara_token';
 
@@ -48,6 +55,26 @@ export class AuthController {
   @ApiBearerAuth()
   async me(@CurrentUser() user: AuthUserPayload) {
     return this.authService.getProfile(user.sub);
+  }
+
+  @Post('forgot-password')
+  @HttpCode(200)
+  forgotPassword(@Body() dto: ForgotPasswordDto, @Headers('origin') origin?: string) {
+    return this.authService.requestPasswordReset(dto, origin);
+  }
+
+  @Post('reset-password')
+  @HttpCode(200)
+  resetPassword(@Body() dto: ResetPasswordDto) {
+    return this.authService.resetPassword(dto);
+  }
+
+  @Post('change-password')
+  @UseGuards(AuthGuard)
+  @ApiBearerAuth()
+  @HttpCode(200)
+  changePassword(@CurrentUser() user: AuthUserPayload, @Body() dto: ChangePasswordDto) {
+    return this.authService.changePassword(user.sub, dto);
   }
 
   private setAuthCookie(res: Response, token: string) {

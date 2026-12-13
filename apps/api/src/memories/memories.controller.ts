@@ -15,7 +15,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { memoryStorage } from 'multer';
 import { AuthGuard } from '../common/guards/auth.guard';
-import { AuthUserPayload, CurrentUser } from '../common/decorators/auth.decorators';
+import { type AuthUserPayload, CurrentUser } from '../common/decorators/auth.decorators';
 import { MemoriesService } from './memories.service';
 import { CreateMediaUrlDto, UpdateMediaModerationDto } from './dto/memories.dto';
 

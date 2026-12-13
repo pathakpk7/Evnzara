@@ -15,6 +15,7 @@ import {
   CreditCard,
   LogOut,
   Menu,
+  Smartphone,
   Sparkles,
   Store,
   Wallet,
@@ -171,6 +172,7 @@ export function AppShell({ children }: AppShellProps) {
       items: [
         { href: '/tasks', label: 'Task Board', icon: CheckSquare },
         { href: '/finance', label: 'Finance Ledger', icon: Wallet },
+        { href: '/app', label: 'Pocket App Mode', icon: Smartphone },
       ],
     },
     {
