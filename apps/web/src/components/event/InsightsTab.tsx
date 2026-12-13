@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, Download } from 'lucide-react';
 import { apiFetch, formatMoney } from '@/lib/api';
+import { openBrandedPdfPrint } from '@/lib/printPdf';
 
 interface EventInsightsResponse {
   kpis: {
@@ -29,7 +30,17 @@ interface EventInsightsResponse {
   riskSignals: Array<{ level: 'INFO' | 'WARNING' | 'CRITICAL'; message: string }>;
 }
 
-export function InsightsTab({ eventId, currency }: { eventId: string; currency: string }) {
+export function InsightsTab({
+  eventId,
+  currency,
+  eventTitle,
+  agencyName,
+}: {
+  eventId: string;
+  currency: string;
+  eventTitle?: string;
+  agencyName?: string;
+}) {
   const [data, setData] = useState<EventInsightsResponse | null>(null);
 
   useEffect(() => {
@@ -49,8 +60,49 @@ export function InsightsTab({ eventId, currency }: { eventId: string; currency: 
   const { kpis, funnel, categorySpend, riskSignals } = data;
   const maxFunnel = Math.max(1, funnel.invited, funnel.passesIssued, funnel.going);
 
+  const exportReport = () => {
+    openBrandedPdfPrint({
+      documentType: 'EVENT P&L REPORT',
+      title: eventTitle || 'Event Financial & Operations Summary',
+      subtitle: 'Executive Profitability, Burn Rate & Attendance Funnel',
+      agencyName: agencyName || 'EVNZARA',
+      rows: [
+        { label: 'Target Approved Budget', value: formatMoney(kpis.targetBudget, currency) },
+        { label: 'Committed / Estimated Spend', value: formatMoney(kpis.estimatedSpend, currency) },
+        { label: 'Actual Recorded Expenditure', value: formatMoney(kpis.actualSpend, currency) },
+        { label: 'Budget Burn Rate', value: `${kpis.burnRatePct}%` },
+        { label: 'Realized Ticket Revenue', value: formatMoney(kpis.ticketRevenue, currency) },
+        {
+          label: 'Attendance Funnel',
+          detail: `Invited: ${funnel.invited} • Going: ${funnel.going} • Passes: ${funnel.passesIssued}`,
+          value: `${funnel.checkedIn} Checked In`,
+        },
+        {
+          label: 'Task Readiness Velocity',
+          value: `${kpis.tasksCompleted} / ${kpis.tasksTotal} Done`,
+        },
+        ...categorySpend.map((c) => ({
+          label: `Expense Category — ${c.category}`,
+          value: formatMoney(c.amount, currency),
+        })),
+      ],
+      totalLabel: 'NET CASH FLOW',
+      totalValue: formatMoney(kpis.netCashFlow, currency),
+    });
+  };
+
   return (
     <div className="space-y-6">
+      <div className="flex justify-end">
+        <button
+          type="button"
+          onClick={exportReport}
+          className="evz-btn-gold px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5"
+        >
+          <Download size={13} />
+          <span>Download Executive P&amp;L PDF</span>
+        </button>
+      </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="evz-card rounded-2xl p-4">
           <div className="text-[11px] uppercase text-white/50">Budget Burn Rate</div>

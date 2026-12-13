@@ -11,14 +11,17 @@ import {
   CalendarRange,
   Camera,
   ExternalLink,
+  Image as ImageIcon,
+  Lock,
   QrCode,
   Store,
   Ticket,
 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
-import { apiFetch } from '@/lib/api';
+import { API_BASE, apiFetch, getStoredToken } from '@/lib/api';
 import {
   StudioTab,
+  type EventAnnouncementRow,
   type EventChapter,
   type EventDocRow,
   type EventMemberRow,
@@ -49,9 +52,12 @@ interface EventWorkspaceData {
   expectedRevenue: number;
   eventManagerName?: string | null;
   currency: string;
+  coverImageUrl?: string | null;
+  accessCode?: string | null;
   client?: { id: string; name: string; companyName?: string | null; portalToken: string } | null;
   members: EventMemberRow[];
   chapters: EventChapter[];
+  announcements?: EventAnnouncementRow[];
   tasks: EventTask[];
   runOfShowItems: RunOfShowRow[];
   documents: EventDocRow[];
@@ -73,15 +79,50 @@ function EventWorkspaceInner({ eventId }: { eventId: string }) {
   const [event, setEvent] = useState<EventWorkspaceData | null>(null);
   const [activeTab, setActiveTab] = useState<TabId>('studio');
   const [error, setError] = useState<string | null>(null);
+  const [uploadingCover, setUploadingCover] = useState(false);
+  const [accessInput, setAccessInput] = useState('');
+  const [savingAccess, setSavingAccess] = useState(false);
 
   const load = useCallback(async () => {
     try {
       const data = await apiFetch<EventWorkspaceData>(`/events/${eventId}`);
       setEvent(data);
+      setAccessInput(data.accessCode || '');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load event workspace');
     }
   }, [eventId]);
+
+  const uploadCover = async (file: File) => {
+    setUploadingCover(true);
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const token = getStoredToken();
+      const res = await fetch(`${API_BASE}/events/${eventId}/cover/upload`, {
+        method: 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body: form,
+      });
+      if (res.ok) await load();
+    } finally {
+      setUploadingCover(false);
+    }
+  };
+
+  const saveAccessCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingAccess(true);
+    try {
+      await apiFetch(`/events/${eventId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ accessCode: accessInput.trim() }),
+      });
+      await load();
+    } finally {
+      setSavingAccess(false);
+    }
+  };
 
   useEffect(() => {
     load();
@@ -131,6 +172,36 @@ function EventWorkspaceInner({ eventId }: { eventId: string }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 self-start">
+          <label className="px-3.5 py-2 rounded-xl border border-white/15 bg-white/[0.04] hover:border-[#CFAA7C]/60 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition">
+            <ImageIcon size={13} className="text-[#CFAA7C]" />
+            <span>{uploadingCover ? 'Uploading Cover...' : event.coverImageUrl ? 'Update Cover' : 'Add Cover Banner'}</span>
+            <input
+              type="file"
+              accept="image/*"
+              disabled={uploadingCover}
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) uploadCover(f);
+              }}
+            />
+          </label>
+          <form onSubmit={saveAccessCode} className="inline-flex items-center gap-1.5 bg-white/[0.04] border border-white/15 rounded-xl px-2.5 py-1">
+            <Lock size={12} className="text-[#CFAA7C]" />
+            <input
+              value={accessInput}
+              onChange={(e) => setAccessInput(e.target.value)}
+              placeholder="Public (or invite code)"
+              className="bg-transparent text-[11px] w-32 focus:outline-none text-white placeholder:text-white/40"
+            />
+            <button
+              type="submit"
+              disabled={savingAccess}
+              className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#CFAA7C]/20 text-[#CFAA7C] hover:bg-[#CFAA7C]/30"
+            >
+              {savingAccess ? '...' : 'Set'}
+            </button>
+          </form>
           {event.client && (
             <Link
               href={`/client-portal/${event.client.portalToken}`}
@@ -180,6 +251,7 @@ function EventWorkspaceInner({ eventId }: { eventId: string }) {
           status={event.status}
           members={event.members || []}
           chapters={event.chapters}
+          announcements={event.announcements || []}
           tasks={event.tasks}
           runOfShowItems={event.runOfShowItems || []}
           documents={event.documents || []}
@@ -201,7 +273,7 @@ function EventWorkspaceInner({ eventId }: { eventId: string }) {
         <AiTab eventId={event.id} currency={event.currency} onApplied={load} />
       )}
       {activeTab === 'insights' && (
-        <InsightsTab eventId={event.id} currency={event.currency} />
+        <InsightsTab eventId={event.id} currency={event.currency} eventTitle={event.title} />
       )}
       {activeTab === 'memories' && <MemoriesTab eventId={event.id} eventSlug={event.slug} />}
     </div>

@@ -38,6 +38,14 @@ export class PublicRsvpDto {
   @IsBoolean()
   @IsOptional()
   consentAccepted?: boolean;
+
+  @IsString()
+  @IsOptional()
+  chapterAccess?: string;
+
+  @IsString()
+  @IsOptional()
+  accessCode?: string;
 }
 
 export class CreatePublicOrderDto {
@@ -63,6 +71,10 @@ export class CreatePublicOrderDto {
   @IsBoolean()
   @IsOptional()
   consentAccepted?: boolean;
+
+  @IsString()
+  @IsOptional()
+  accessCode?: string;
 }
 
 export class ConfirmPublicOrderDto {

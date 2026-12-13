@@ -3,15 +3,16 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { Calendar, CheckCircle2, FileText, MapPin, Receipt, XCircle } from 'lucide-react';
+import { Calendar, CheckCircle2, Download, FileText, MapPin, Receipt, XCircle } from 'lucide-react';
 import { EvnzaraMark } from '@/components/EvnzaraMark';
-import { apiFetch, formatMoney } from '@/lib/api';
+import { ASSET_BASE, apiFetch, formatMoney } from '@/lib/api';
+import { openBrandedPdfPrint } from '@/lib/printPdf';
 
 interface PortalData {
   id: string;
   name: string;
   companyName?: string | null;
-  organization: { name: string; currency: string };
+  organization: { name: string; currency: string; logoUrl?: string | null };
   events: Array<{
     id: string;
     title: string;
@@ -96,6 +97,17 @@ export default function ClientPortalPage() {
             <EvnzaraMark size={20} className="text-white" />
             <span className="text-xs font-bold tracking-[0.18em]">EVNZARA</span>
             <span className="text-white/25">|</span>
+            {data.organization.logoUrl && (
+              <img
+                src={
+                  data.organization.logoUrl.startsWith('http')
+                    ? data.organization.logoUrl
+                    : `${ASSET_BASE}${data.organization.logoUrl}`
+                }
+                alt={data.organization.name}
+                className="w-6 h-6 rounded-full object-cover border border-white/15"
+              />
+            )}
             <span className="text-xs text-[#CFAA7C]">Client Portal • {data.organization.name}</span>
           </div>
           <span className="text-xs text-white/70">{data.companyName || data.name}</span>
@@ -184,22 +196,48 @@ export default function ClientPortalPage() {
                 {p.summary && <p className="text-white/60">{p.summary}</p>}
                 <div className="flex items-center justify-between pt-1">
                   <span className="text-[11px] font-semibold">Status: {p.status}</span>
-                  {p.status === 'SENT' && (
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => respondProposal(p.id, 'APPROVED')}
-                        className="px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-300 inline-flex items-center gap-1"
-                      >
-                        <CheckCircle2 size={12} /> Approve
-                      </button>
-                      <button
-                        onClick={() => respondProposal(p.id, 'REJECTED')}
-                        className="px-2.5 py-1 rounded bg-red-500/20 text-red-300 inline-flex items-center gap-1"
-                      >
-                        <XCircle size={12} /> Reject
-                      </button>
-                    </div>
-                  )}
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openBrandedPdfPrint({
+                          documentType: 'PROPOSAL',
+                          title: p.title,
+                          agencyName: data.organization.name,
+                          logoUrl: data.organization.logoUrl
+                            ? data.organization.logoUrl.startsWith('http')
+                              ? data.organization.logoUrl
+                              : `${ASSET_BASE}${data.organization.logoUrl}`
+                            : null,
+                          issuedTo: data.companyName ? `${data.name} (${data.companyName})` : data.name,
+                          status: p.status,
+                          summaryText: p.summary || undefined,
+                          rows: [{ label: p.title, value: formatMoney(p.amount, p.currency) }],
+                          totalLabel: 'PROPOSED QUOTE',
+                          totalValue: formatMoney(p.amount, p.currency),
+                        })
+                      }
+                      className="px-2 py-1 rounded border border-white/15 text-[11px] text-white/70 hover:text-[#CFAA7C] inline-flex items-center gap-1"
+                    >
+                      <Download size={11} /> PDF
+                    </button>
+                    {p.status === 'SENT' && (
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => respondProposal(p.id, 'APPROVED')}
+                          className="px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-300 inline-flex items-center gap-1"
+                        >
+                          <CheckCircle2 size={12} /> Approve
+                        </button>
+                        <button
+                          onClick={() => respondProposal(p.id, 'REJECTED')}
+                          className="px-2.5 py-1 rounded bg-red-500/20 text-red-300 inline-flex items-center gap-1"
+                        >
+                          <XCircle size={12} /> Reject
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             ))}
@@ -210,19 +248,51 @@ export default function ClientPortalPage() {
               <Receipt size={15} />
               <span>Invoices & Payments</span>
             </h2>
-            {data.clientInvoices.map((inv) => (
-              <div key={inv.id} className="p-3.5 rounded-xl bg-white/[0.03] border border-white/10 text-xs space-y-1">
-                <div className="flex justify-between font-bold">
-                  <span className="font-mono">{inv.invoiceNo}</span>
-                  <span className="text-[#CFAA7C]">{inv.status}</span>
+            {data.clientInvoices.map((inv) => {
+              const balance = Math.max(0, inv.amount - inv.paidAmount);
+              return (
+                <div key={inv.id} className="p-3.5 rounded-xl bg-white/[0.03] border border-white/10 text-xs space-y-1">
+                  <div className="flex justify-between items-center font-bold">
+                    <span className="font-mono">{inv.invoiceNo}</span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[#CFAA7C]">{inv.status}</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openBrandedPdfPrint({
+                            documentType: 'CLIENT INVOICE',
+                            title: inv.title,
+                            referenceNo: inv.invoiceNo,
+                            agencyName: data.organization.name,
+                            logoUrl: data.organization.logoUrl
+                              ? data.organization.logoUrl.startsWith('http')
+                                ? data.organization.logoUrl
+                                : `${ASSET_BASE}${data.organization.logoUrl}`
+                              : null,
+                            issuedTo: data.companyName ? `${data.name} (${data.companyName})` : data.name,
+                            status: inv.status,
+                            rows: [
+                              { label: inv.title, value: formatMoney(inv.amount, inv.currency) },
+                              { label: 'Amount Paid to Date', value: formatMoney(inv.paidAmount, inv.currency) },
+                            ],
+                            totalLabel: 'BALANCE DUE',
+                            totalValue: formatMoney(balance, inv.currency),
+                          })
+                        }
+                        className="px-2 py-0.5 rounded border border-white/15 text-[10px] text-white/70 hover:text-[#CFAA7C] inline-flex items-center gap-1"
+                      >
+                        <Download size={10} /> PDF
+                      </button>
+                    </div>
+                  </div>
+                  <div>{inv.title}</div>
+                  <div className="text-white/60">
+                    Paid {formatMoney(inv.paidAmount, inv.currency)} of{' '}
+                    {formatMoney(inv.amount, inv.currency)}
+                  </div>
                 </div>
-                <div>{inv.title}</div>
-                <div className="text-white/60">
-                  Paid {formatMoney(inv.paidAmount, inv.currency)} of{' '}
-                  {formatMoney(inv.amount, inv.currency)}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       </main>

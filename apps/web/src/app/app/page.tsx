@@ -12,6 +12,7 @@ import {
   Home,
   LayoutDashboard,
   LogOut,
+  Megaphone,
   Plus,
   QrCode,
   Receipt,
@@ -21,6 +22,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { EvnzaraMark } from '@/components/EvnzaraMark';
+import { QrCameraScanner } from '@/components/QrCameraScanner';
 import {
   ASSET_BASE,
   apiFetch,
@@ -71,6 +73,15 @@ interface MediaRow {
   title: string;
   fileUrl: string;
   uploadedBy: string;
+  moderationStatus?: string;
+  createdAt: string;
+}
+
+interface AnnouncementRow {
+  id: string;
+  authorName: string;
+  message: string;
+  isPinned: boolean;
   createdAt: string;
 }
 
@@ -103,6 +114,7 @@ export default function EvnzaraPocketAppPage() {
   // Active event live data
   const [tasks, setTasks] = useState<TaskRow[]>([]);
   const [runOfShow, setRunOfShow] = useState<RunOfShowRow[]>([]);
+  const [announcements, setAnnouncements] = useState<AnnouncementRow[]>([]);
   const [stats, setStats] = useState<CheckinStats | null>(null);
   const [guests, setGuests] = useState<GuestRow[]>([]);
   const [media, setMedia] = useState<MediaRow[]>([]);
@@ -161,13 +173,18 @@ export default function EvnzaraPocketAppPage() {
     setRefreshing(true);
     try {
       const [detail, checkin, guestRes, mediaRes] = await Promise.all([
-        apiFetch<{ tasks: TaskRow[]; runOfShowItems: RunOfShowRow[] }>(`/events/${evId}`),
+        apiFetch<{
+          tasks: TaskRow[];
+          runOfShowItems: RunOfShowRow[];
+          announcements?: AnnouncementRow[];
+        }>(`/events/${evId}`),
         apiFetch<CheckinStats>(`/events/${evId}/checkin/stats`),
         apiFetch<{ guests: GuestRow[] }>(`/events/${evId}/guests`),
         apiFetch<MediaRow[]>(`/events/${evId}/memories`),
       ]);
       setTasks(detail.tasks || []);
       setRunOfShow(detail.runOfShowItems || []);
+      setAnnouncements(detail.announcements || []);
       setStats(checkin);
       setGuests(guestRes.guests || []);
       setMedia(mediaRes || []);
@@ -297,6 +314,16 @@ export default function EvnzaraPocketAppPage() {
     } finally {
       setUploadingPhoto(false);
     }
+  };
+
+  const moderatePhoto = async (mediaId: string, moderationStatus: string) => {
+    if (!selectedEventId) return;
+    await apiFetch(`/events/${selectedEventId}/memories/${mediaId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ moderationStatus }),
+    });
+    setFeedback(`Photo ${moderationStatus.toLowerCase()}.`);
+    await loadEventData(selectedEventId);
   };
 
   const askPocketAi = async (e: React.FormEvent) => {
@@ -491,6 +518,29 @@ export default function EvnzaraPocketAppPage() {
                   </button>
                 </div>
 
+                {announcements.length > 0 && (
+                  <div className="evz-card rounded-2xl p-4 space-y-2.5">
+                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#CFAA7C]">
+                      <Megaphone size={14} />
+                      <span>Host Announcements ({announcements.length})</span>
+                    </div>
+                    <div className="space-y-2">
+                      {announcements.slice(0, 3).map((a) => (
+                        <div
+                          key={a.id}
+                          className="p-2.5 rounded-xl bg-white/[0.03] border border-white/10 text-xs"
+                        >
+                          <div className="text-[10px] text-[#CFAA7C] font-semibold">
+                            {a.isPinned ? 'PINNED • ' : ''}
+                            {a.authorName}
+                          </div>
+                          <div className="text-white/85 mt-0.5">{a.message}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 <div className="evz-card rounded-2xl p-4 space-y-3">
                   <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#CFAA7C]">
                     <Clock size={14} />
@@ -622,6 +672,8 @@ export default function EvnzaraPocketAppPage() {
                       {stats?.checkedIn ?? 0}/{stats?.totalPasses ?? 0} IN
                     </span>
                   </div>
+
+                  <QrCameraScanner onScan={(code) => scanPass(code)} label="Scan QR With Camera" />
 
                   <div className="flex gap-2">
                     <input
@@ -803,9 +855,31 @@ export default function EvnzaraPocketAppPage() {
                         alt={m.title}
                         className="w-full h-28 object-cover bg-black/40"
                       />
-                      <div className="p-2">
+                      <div className="p-2 space-y-1.5">
                         <div className="text-[11px] font-semibold truncate">{m.title}</div>
-                        <div className="text-[10px] text-white/45 truncate">{m.uploadedBy}</div>
+                        <div className="flex items-center justify-between gap-1 text-[10px] text-white/45">
+                          <span className="truncate">{m.uploadedBy}</span>
+                          {m.moderationStatus && (
+                            <span
+                              className={`px-1.5 py-0.5 rounded ${
+                                m.moderationStatus === 'PENDING'
+                                  ? 'bg-amber-500/20 text-amber-200'
+                                  : 'bg-emerald-500/15 text-emerald-200'
+                              }`}
+                            >
+                              {m.moderationStatus}
+                            </span>
+                          )}
+                        </div>
+                        {m.moderationStatus === 'PENDING' && (
+                          <button
+                            type="button"
+                            onClick={() => moderatePhoto(m.id, 'APPROVED')}
+                            className="w-full py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[10px] font-semibold"
+                          >
+                            Approve Photo
+                          </button>
+                        )}
                       </div>
                     </div>
                   ))}

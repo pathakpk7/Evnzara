@@ -387,6 +387,99 @@ describe('EVNZARA EventOS Full-Stack API Integration', () => {
     expect(waRes.body.status).toBe('SENT');
   });
 
+  it('supports public discovery, calendar .ics export, announcements, and private accessCode gating', async () => {
+    const discoverRes = await request(app.getHttpServer())
+      .get('/api/v1/public/discover')
+      .query({ q: 'Integration Gala', city: 'Mumbai' });
+    expect(discoverRes.status).toBe(200);
+    expect(Array.isArray(discoverRes.body)).toBe(true);
+    expect(discoverRes.body.some((e: { slug: string }) => e.slug === eventSlug)).toBe(true);
+
+    const icsRes = await request(app.getHttpServer())
+      .get(`/api/v1/public/events/${eventSlug}/calendar.ics`);
+    expect(icsRes.status).toBe(200);
+    expect(icsRes.text).toContain('BEGIN:VCALENDAR');
+    expect(icsRes.text).toContain('BEGIN:VEVENT');
+
+    const annRes = await request(app.getHttpServer())
+      .post(`/api/v1/events/${eventId}/announcements`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ message: 'Main Hall doors open early at 08:30 AM', isPinned: true });
+    expect(annRes.status).toBe(201);
+    expect(annRes.body.isPinned).toBe(true);
+
+    // Enable private accessCode
+    const lockRes = await request(app.getHttpServer())
+      .patch(`/api/v1/events/${eventId}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ accessCode: 'VIP2026' });
+    expect(lockRes.status).toBe(200);
+
+    const lockedView = await request(app.getHttpServer())
+      .get(`/api/v1/public/events/${eventSlug}`);
+    expect(lockedView.status).toBe(200);
+    expect(lockedView.body.locked).toBe(true);
+    expect(lockedView.body.chapters).toBeUndefined();
+
+    const unlockedView = await request(app.getHttpServer())
+      .get(`/api/v1/public/events/${eventSlug}`)
+      .query({ code: 'VIP2026' });
+    expect(unlockedView.status).toBe(200);
+    expect(unlockedView.body.locked).toBe(false);
+    expect(unlockedView.body.announcements.length).toBeGreaterThanOrEqual(1);
+
+    // Clear accessCode back to public
+    await request(app.getHttpServer())
+      .patch(`/api/v1/events/${eventId}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ accessCode: '' });
+  });
+
+  it('supports org logo, event cover, document upload, and guest pending photo moderation', async () => {
+    const tinyPng = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+      'base64',
+    );
+
+    const logoRes = await request(app.getHttpServer())
+      .post(`/api/v1/orgs/${orgId}/logo/upload`)
+      .set('Authorization', `Bearer ${token}`)
+      .attach('file', tinyPng, 'agency-logo.png');
+    expect(logoRes.status).toBe(201);
+    expect(logoRes.body.logoUrl).toBeTruthy();
+
+    const coverRes = await request(app.getHttpServer())
+      .post(`/api/v1/events/${eventId}/cover/upload`)
+      .set('Authorization', `Bearer ${token}`)
+      .attach('file', tinyPng, 'event-cover.png');
+    expect(coverRes.status).toBe(201);
+    expect(coverRes.body.coverImageUrl).toBeTruthy();
+
+    const docRes = await request(app.getHttpServer())
+      .post(`/api/v1/events/${eventId}/documents/upload`)
+      .set('Authorization', `Bearer ${token}`)
+      .field('title', 'Venue Floor Map')
+      .field('docType', 'FLOOR_PLAN')
+      .attach('file', tinyPng, 'floor-map.png');
+    expect(docRes.status).toBe(201);
+    expect(docRes.body.title).toBe('Venue Floor Map');
+
+    const guestPhotoRes = await request(app.getHttpServer())
+      .post(`/api/v1/public/events/${eventSlug}/memories/upload`)
+      .field('uploaderName', 'Aditi Guest')
+      .field('title', 'Stage Lighting')
+      .attach('file', tinyPng, 'stage.png');
+    expect(guestPhotoRes.status).toBe(201);
+    expect(guestPhotoRes.body.moderationStatus).toBe('PENDING');
+
+    const approveRes = await request(app.getHttpServer())
+      .patch(`/api/v1/events/${eventId}/memories/${guestPhotoRes.body.id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ moderationStatus: 'APPROVED' });
+    expect(approveRes.status).toBe(200);
+    expect(approveRes.body.moderationStatus).toBe('APPROVED');
+  });
+
   it('supports forgot-password request and authenticated change-password', async () => {
     const forgotRes = await request(app.getHttpServer())
       .post('/api/v1/auth/forgot-password')

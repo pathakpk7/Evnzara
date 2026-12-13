@@ -1,5 +1,17 @@
-import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+  UploadedFile,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { memoryStorage } from 'multer';
 import { AuthGuard } from '../common/guards/auth.guard';
 import { type AuthUserPayload, CurrentUser } from '../common/decorators/auth.decorators';
 import { OrgsService } from './orgs.service';
@@ -40,6 +52,21 @@ export class OrgsController {
     @Body() dto: UpdateOrgDto,
   ) {
     return this.orgsService.updateOrg(user.sub, user.name, orgId, dto);
+  }
+
+  @Post(':orgId/logo/upload')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: memoryStorage(),
+      limits: { fileSize: 5 * 1024 * 1024 },
+    }),
+  )
+  uploadLogo(
+    @CurrentUser() user: AuthUserPayload,
+    @Param('orgId') orgId: string,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    return this.orgsService.uploadLogo(user.sub, user.name, orgId, file);
   }
 
   @Post(':orgId/members')

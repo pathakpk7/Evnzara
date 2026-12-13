@@ -81,6 +81,13 @@ export function MemoriesTab({ eventId, eventSlug }: { eventId: string; eventSlug
   const resolveSrc = (fileUrl: string) =>
     fileUrl.startsWith('http') ? fileUrl : `${ASSET_BASE}${fileUrl}`;
 
+  const [filterStatus, setFilterStatus] = useState<'ALL' | 'PENDING' | 'APPROVED'>('ALL');
+  const pendingCount = media.filter((m) => m.moderationStatus === 'PENDING').length;
+  const visibleMedia =
+    filterStatus === 'ALL'
+      ? media
+      : media.filter((m) => m.moderationStatus === filterStatus);
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -146,13 +153,30 @@ export function MemoriesTab({ eventId, eventSlug }: { eventId: string; eventSlug
           </button>
         </form>
 
-        <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {media.length === 0 ? (
+        <div className="lg:col-span-2 space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {(['ALL', 'PENDING', 'APPROVED'] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setFilterStatus(tab)}
+                className={`px-3 py-1 rounded-full text-[11px] font-semibold border transition ${
+                  filterStatus === tab
+                    ? 'bg-[#165788] border-[#165788] text-white'
+                    : 'border-white/15 text-white/65 hover:text-white'
+                }`}
+              >
+                {tab === 'PENDING' ? `PENDING (${pendingCount})` : tab}
+              </button>
+            ))}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {visibleMedia.length === 0 ? (
             <div className="sm:col-span-2 evz-card rounded-2xl p-8 text-center text-xs text-white/55">
-              No photos uploaded yet. Upload your first memory on the left.
+              No photos in this view yet.
             </div>
           ) : (
-            media.map((m) => (
+            visibleMedia.map((m) => (
               <div key={m.id} className="evz-card rounded-2xl overflow-hidden flex flex-col">
                 <img
                   src={resolveSrc(m.fileUrl)}
@@ -166,15 +190,26 @@ export function MemoriesTab({ eventId, eventSlug }: { eventId: string; eventSlug
                     <div className="text-[10px] text-white/45 mt-1">By {m.uploadedBy}</div>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <select
-                      value={m.moderationStatus}
-                      onChange={(e) => moderate(m.id, e.target.value)}
-                      className="evz-input text-[11px] py-1 px-2"
-                    >
-                      <option value="APPROVED">APPROVED</option>
-                      <option value="PENDING">PENDING</option>
-                      <option value="ARCHIVED">ARCHIVED</option>
-                    </select>
+                    <div className="flex items-center gap-1.5">
+                      {m.moderationStatus === 'PENDING' && (
+                        <button
+                          type="button"
+                          onClick={() => moderate(m.id, 'APPROVED')}
+                          className="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[10px] font-semibold hover:bg-emerald-500/30"
+                        >
+                          Approve
+                        </button>
+                      )}
+                      <select
+                        value={m.moderationStatus}
+                        onChange={(e) => moderate(m.id, e.target.value)}
+                        className="evz-input text-[11px] py-1 px-2"
+                      >
+                        <option value="APPROVED">APPROVED</option>
+                        <option value="PENDING">PENDING</option>
+                        <option value="ARCHIVED">ARCHIVED</option>
+                      </select>
+                    </div>
                     <button
                       onClick={() => remove(m.id)}
                       className="p-1.5 text-white/35 hover:text-red-300"
@@ -186,6 +221,7 @@ export function MemoriesTab({ eventId, eventSlug }: { eventId: string; eventSlug
               </div>
             ))
           )}
+          </div>
         </div>
       </div>
     </div>

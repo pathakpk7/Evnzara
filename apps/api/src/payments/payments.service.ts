@@ -185,6 +185,27 @@ export class PaymentsService {
     }
 
     const eventType = payload?.event;
+    if (eventType === 'subscription.charged' || eventType === 'subscription.cancelled') {
+      const subEntity = (payload as unknown as {
+        payload?: { subscription?: { entity?: { id?: string; notes?: { organizationId?: string; plan?: string } } } };
+      })?.payload?.subscription?.entity;
+      const orgId = subEntity?.notes?.organizationId;
+      if (orgId) {
+        await this.prisma.subscription.updateMany({
+          where: { organizationId: orgId },
+          data: {
+            status: eventType === 'subscription.cancelled' ? 'CANCELLED' : 'ACTIVE',
+            razorpaySubId: subEntity?.id || undefined,
+            currentPeriodEnd:
+              eventType === 'subscription.charged'
+                ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+                : undefined,
+          },
+        });
+      }
+      return { received: true, subscriptionEvent: eventType, organizationId: orgId || null };
+    }
+
     if (eventType !== 'payment.captured' && eventType !== 'order.paid') {
       return { received: true, ignored: eventType || 'unknown' };
     }

@@ -8,11 +8,21 @@ import {
   FileText,
   ListChecks,
   MapPin,
+  Megaphone,
   MessageSquare,
   Plus,
   Trash2,
+  Upload,
 } from 'lucide-react';
-import { apiFetch } from '@/lib/api';
+import { API_BASE, ASSET_BASE, apiFetch, getStoredToken } from '@/lib/api';
+
+export interface EventAnnouncementRow {
+  id: string;
+  authorName: string;
+  message: string;
+  isPinned: boolean;
+  createdAt: string;
+}
 
 export interface EventChapter {
   id: string;
@@ -79,6 +89,7 @@ interface StudioTabProps {
   status: string;
   members: EventMemberRow[];
   chapters: EventChapter[];
+  announcements?: EventAnnouncementRow[];
   tasks: EventTask[];
   runOfShowItems: RunOfShowRow[];
   documents: EventDocRow[];
@@ -90,6 +101,7 @@ export function StudioTab({
   status,
   members,
   chapters,
+  announcements = [],
   tasks,
   runOfShowItems,
   documents,
@@ -115,6 +127,11 @@ export function StudioTab({
   const [docTitle, setDocTitle] = useState('');
   const [docType, setDocType] = useState('CONTRACT');
   const [docUrl, setDocUrl] = useState('');
+  const [docFile, setDocFile] = useState<File | null>(null);
+  const [uploadingDoc, setUploadingDoc] = useState(false);
+
+  const [annMessage, setAnnMessage] = useState('');
+  const [annPinned, setAnnPinned] = useState(false);
 
   const [memName, setMemName] = useState('');
   const [memEmail, setMemEmail] = useState('');
@@ -240,12 +257,55 @@ export function StudioTab({
 
   const addDocument = async (e: React.FormEvent) => {
     e.preventDefault();
-    await apiFetch(`/events/${eventId}/documents`, {
+    setError(null);
+    setUploadingDoc(true);
+    try {
+      if (docFile) {
+        const form = new FormData();
+        form.append('file', docFile);
+        if (docTitle.trim()) form.append('title', docTitle.trim());
+        form.append('docType', docType);
+        const token = getStoredToken();
+        const res = await fetch(`${API_BASE}/events/${eventId}/documents/upload`, {
+          method: 'POST',
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          body: form,
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.message || 'Document upload failed');
+        }
+        setDocFile(null);
+      } else {
+        await apiFetch(`/events/${eventId}/documents`, {
+          method: 'POST',
+          body: JSON.stringify({ title: docTitle, docType, fileUrl: docUrl }),
+        });
+      }
+      setDocTitle('');
+      setDocUrl('');
+      await onRefresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save document');
+    } finally {
+      setUploadingDoc(false);
+    }
+  };
+
+  const postAnnouncement = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!annMessage.trim()) return;
+    await apiFetch(`/events/${eventId}/announcements`, {
       method: 'POST',
-      body: JSON.stringify({ title: docTitle, docType, fileUrl: docUrl }),
+      body: JSON.stringify({ message: annMessage.trim(), isPinned: annPinned }),
     });
-    setDocTitle('');
-    setDocUrl('');
+    setAnnMessage('');
+    setAnnPinned(false);
+    await onRefresh();
+  };
+
+  const deleteAnnouncement = async (annId: string) => {
+    await apiFetch(`/events/${eventId}/announcements/${annId}`, { method: 'DELETE' });
     await onRefresh();
   };
 
@@ -628,7 +688,7 @@ export function StudioTab({
                     {d.docType}
                   </span>
                   <a
-                    href={d.fileUrl}
+                    href={d.fileUrl.startsWith('http') ? d.fileUrl : `${ASSET_BASE}${d.fileUrl}`}
                     target="_blank"
                     rel="noreferrer"
                     className="font-semibold hover:text-[#CFAA7C]"
@@ -657,25 +717,100 @@ export function StudioTab({
                 <option value="BRIEF">BRIEF</option>
               </select>
               <input
-                required
                 value={docTitle}
                 onChange={(e) => setDocTitle(e.target.value)}
                 placeholder="Document title"
                 className="evz-input col-span-2"
               />
             </div>
-            <input
-              required
-              value={docUrl}
-              onChange={(e) => setDocUrl(e.target.value)}
-              placeholder="Document URL (Drive / PDF / S3)"
-              className="evz-input w-full"
-            />
-            <button type="submit" className="evz-btn-primary w-full py-2 rounded-xl text-xs font-semibold">
-              Attach Document
+            <label className="block rounded-xl border border-dashed border-white/20 px-3 py-2 text-xs text-white/75 hover:border-[#CFAA7C]/60 cursor-pointer truncate flex items-center gap-2">
+              <Upload size={13} className="text-[#CFAA7C] shrink-0" />
+              <span className="truncate">{docFile ? docFile.name : 'Upload PDF / Floor Plan / File...'}</span>
+              <input
+                type="file"
+                className="hidden"
+                onChange={(e) => setDocFile(e.target.files?.[0] || null)}
+              />
+            </label>
+            {!docFile && (
+              <input
+                required
+                value={docUrl}
+                onChange={(e) => setDocUrl(e.target.value)}
+                placeholder="Or paste external URL (Drive / S3)"
+                className="evz-input w-full"
+              />
+            )}
+            <button
+              type="submit"
+              disabled={uploadingDoc || (!docFile && (!docUrl || !docTitle))}
+              className="evz-btn-primary w-full py-2 rounded-xl text-xs font-semibold disabled:opacity-50"
+            >
+              {uploadingDoc ? 'Uploading...' : docFile ? 'Upload Document to Cloud' : 'Attach Document Link'}
             </button>
           </form>
         </div>
+      </div>
+
+      {/* Host Announcements Wall */}
+      <div className="evz-card rounded-2xl p-5 space-y-4">
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-bold flex items-center gap-2">
+            <Megaphone size={15} className="text-[#CFAA7C]" />
+            <span>Host Live Announcements ({announcements.length})</span>
+          </h3>
+          <span className="text-[11px] text-white/50">
+            Published to public /e/ microsite & Pocket Ops
+          </span>
+        </div>
+        <form onSubmit={postAnnouncement} className="flex flex-col sm:flex-row gap-2">
+          <input
+            required
+            value={annMessage}
+            onChange={(e) => setAnnMessage(e.target.value)}
+            placeholder="Share live gate update, shuttle delay or schedule cue..."
+            className="evz-input flex-1 text-xs"
+          />
+          <label className="inline-flex items-center gap-1.5 text-xs text-white/70 px-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={annPinned}
+              onChange={(e) => setAnnPinned(e.target.checked)}
+            />
+            <span>Pin</span>
+          </label>
+          <button type="submit" className="evz-btn-gold px-4 py-2 rounded-xl text-xs font-semibold">
+            Broadcast Update
+          </button>
+        </form>
+        {announcements.length > 0 && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            {announcements.map((a) => (
+              <div
+                key={a.id}
+                className={`p-3 rounded-xl border text-xs flex items-start justify-between gap-2 ${
+                  a.isPinned
+                    ? 'border-[#CFAA7C]/50 bg-[#CFAA7C]/[0.06]'
+                    : 'border-white/10 bg-white/[0.03]'
+                }`}
+              >
+                <div className="space-y-1">
+                  <div className="text-[10px] text-[#CFAA7C] font-semibold">
+                    {a.isPinned ? 'PINNED • ' : ''}
+                    {a.authorName} • {new Date(a.createdAt).toLocaleString()}
+                  </div>
+                  <p className="text-white/85">{a.message}</p>
+                </div>
+                <button
+                  onClick={() => deleteAnnouncement(a.id)}
+                  className="text-white/35 hover:text-red-300"
+                >
+                  <Trash2 size={13} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Event Team & Co-Hosts */}

@@ -1,9 +1,15 @@
-import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
 import { AccessControlService } from '../common/access-control.service';
 import { AuditService } from '../common/audit.service';
 import { PaymentsService } from '../payments/payments.service';
+import { StorageService } from '../common/storage.service';
 import {
   AddMemberDto,
   ChangePlanDto,
@@ -27,6 +33,7 @@ export class OrgsService {
     private readonly access: AccessControlService,
     private readonly audit: AuditService,
     private readonly payments: PaymentsService,
+    private readonly storage: StorageService,
   ) {}
 
   async listUserOrgs(userId: string) {
@@ -117,8 +124,53 @@ export class OrgsService {
     return updated;
   }
 
+  async uploadLogo(userId: string, actorName: string, orgId: string, file: Express.Multer.File) {
+    await this.access.assertOrgMembership(userId, orgId, ['OWNER', 'ADMIN']);
+    if (!file) throw new BadRequestException('Logo image file is required');
+    if (!file.mimetype.startsWith('image/')) {
+      throw new BadRequestException('Logo must be an image file');
+    }
+    const logoUrl = await this.storage.uploadBuffer(
+      `evnzara/orgs/${orgId}/branding`,
+      file,
+      'image',
+    );
+    const updated = await this.prisma.organization.update({
+      where: { id: orgId },
+      data: { logoUrl },
+    });
+    await this.audit.log({
+      organizationId: orgId,
+      userId,
+      actorName,
+      action: 'ORG_LOGO_UPDATED',
+      entityType: 'Organization',
+      entityId: orgId,
+    });
+    return updated;
+  }
+
   async addMember(userId: string, actorName: string, orgId: string, dto: AddMemberDto) {
     await this.access.assertOrgMembership(userId, orgId, ['OWNER', 'ADMIN']);
+
+    const org = await this.prisma.organization.findUnique({
+      where: { id: orgId },
+      select: { plan: true, _count: { select: { memberships: true } } },
+    });
+    const planMemberLimit: Record<string, number> = {
+      FREE: 3,
+      STARTER: 15,
+      PROFESSIONAL: 100,
+      AGENCY_PRO: 100,
+      ENTERPRISE: 999999,
+    };
+    const maxMembers = planMemberLimit[org?.plan || 'PROFESSIONAL'] ?? 100;
+    if ((org?._count.memberships ?? 0) >= maxMembers) {
+      throw new ForbiddenException(
+        `Your ${org?.plan || 'current'} plan allows up to ${maxMembers} team members. Upgrade in Workspace Settings.`,
+      );
+    }
+
     const email = dto.email.trim().toLowerCase();
 
     let targetUser = await this.prisma.user.findUnique({ where: { email } });

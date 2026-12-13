@@ -258,7 +258,7 @@ export class ClientsService {
         name: true,
         companyName: true,
         leadStage: true,
-        organization: { select: { name: true, currency: true } },
+        organization: { select: { name: true, currency: true, logoUrl: true, brandColor: true } },
         events: {
           select: {
             id: true,

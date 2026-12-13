@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   Briefcase,
+  Download,
   ExternalLink,
   FileText,
   MessageSquare,
@@ -12,6 +13,7 @@ import {
 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { apiFetch, formatMoney } from '@/lib/api';
+import { openBrandedPdfPrint } from '@/lib/printPdf';
 
 const LEAD_STAGES = [
   'NEW_LEAD',
@@ -356,12 +358,34 @@ function ClientsCrmContent({ orgId, currency }: { orgId: string; currency: strin
                   </h3>
                   <div className="space-y-2 max-h-48 overflow-y-auto">
                     {selected.proposals.map((p) => (
-                      <div key={p.id} className="p-2.5 rounded-xl bg-white/[0.03] border border-white/10 text-xs">
-                        <div className="flex justify-between font-semibold">
-                          <span>{p.title}</span>
-                          <span className="text-[#CFAA7C]">{formatMoney(p.amount, p.currency)}</span>
+                      <div key={p.id} className="p-2.5 rounded-xl bg-white/[0.03] border border-white/10 text-xs flex items-center justify-between gap-2">
+                        <div>
+                          <div className="flex items-center gap-2 font-semibold">
+                            <span>{p.title}</span>
+                            <span className="text-[#CFAA7C]">{formatMoney(p.amount, p.currency)}</span>
+                          </div>
+                          <div className="text-[10px] text-white/55 mt-0.5">Status: {p.status}</div>
                         </div>
-                        <div className="text-[10px] text-white/55 mt-0.5">Status: {p.status}</div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openBrandedPdfPrint({
+                              documentType: 'PROPOSAL',
+                              title: p.title,
+                              issuedTo: selected.companyName
+                                ? `${selected.name} (${selected.companyName})`
+                                : selected.name,
+                              status: p.status,
+                              rows: [{ label: p.title, value: formatMoney(p.amount, p.currency) }],
+                              totalLabel: 'PROPOSED QUOTE',
+                              totalValue: formatMoney(p.amount, p.currency),
+                            })
+                          }
+                          className="p-1.5 rounded-lg border border-white/15 hover:border-[#CFAA7C]/60 text-white/70 hover:text-[#CFAA7C]"
+                          title="Download Proposal PDF"
+                        >
+                          <Download size={12} />
+                        </button>
                       </div>
                     ))}
                   </div>
@@ -397,9 +421,35 @@ function ClientsCrmContent({ orgId, currency }: { orgId: string; currency: strin
                       const balance = Math.max(0, inv.amount - inv.paidAmount);
                       return (
                         <div key={inv.id} className="p-2.5 rounded-xl bg-white/[0.03] border border-white/10 text-xs space-y-1">
-                          <div className="flex justify-between font-semibold">
+                          <div className="flex justify-between items-center font-semibold">
                             <span>{inv.invoiceNo}</span>
-                            <span className="text-[#CFAA7C]">{inv.status}</span>
+                            <div className="flex items-center gap-2">
+                              <span className="text-[#CFAA7C]">{inv.status}</span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  openBrandedPdfPrint({
+                                    documentType: 'CLIENT INVOICE',
+                                    title: inv.title,
+                                    referenceNo: inv.invoiceNo,
+                                    issuedTo: selected.companyName
+                                      ? `${selected.name} (${selected.companyName})`
+                                      : selected.name,
+                                    status: inv.status,
+                                    rows: [
+                                      { label: inv.title, value: formatMoney(inv.amount, inv.currency) },
+                                      { label: 'Amount Paid to Date', value: formatMoney(inv.paidAmount, inv.currency) },
+                                    ],
+                                    totalLabel: 'BALANCE DUE',
+                                    totalValue: formatMoney(balance, inv.currency),
+                                  })
+                                }
+                                className="p-1 rounded border border-white/15 hover:border-[#CFAA7C]/60 text-white/70 hover:text-[#CFAA7C]"
+                                title="Download Invoice PDF"
+                              >
+                                <Download size={11} />
+                              </button>
+                            </div>
                           </div>
                           <div className="text-[11px] text-white/65">
                             {inv.title} • Paid {formatMoney(inv.paidAmount, inv.currency)} /{' '}

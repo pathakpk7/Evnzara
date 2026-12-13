@@ -116,6 +116,10 @@ export class CreateEventDto {
   @IsBoolean()
   @IsOptional()
   isPublic?: boolean;
+
+  @IsString()
+  @IsOptional()
+  accessCode?: string;
 }
 
 export class UpdateEventDto {
@@ -179,6 +183,10 @@ export class UpdateEventDto {
   @IsBoolean()
   @IsOptional()
   isPublic?: boolean;
+
+  @IsString()
+  @IsOptional()
+  accessCode?: string;
 }
 
 export class CreateChapterDto {
@@ -339,4 +347,14 @@ export class AddEventMemberDto {
   @IsString()
   @IsIn(['LEAD_PLANNER', 'COORDINATOR', 'FINANCE', 'VOLUNTEER', 'VIEWER'])
   role!: string;
+}
+
+export class CreateAnnouncementDto {
+  @IsString()
+  @IsNotEmpty()
+  message!: string;
+
+  @IsBoolean()
+  @IsOptional()
+  isPinned?: boolean;
 }

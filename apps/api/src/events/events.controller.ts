@@ -1,10 +1,24 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  UploadedFile,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { memoryStorage } from 'multer';
 import { AuthGuard } from '../common/guards/auth.guard';
 import { type AuthUserPayload, CurrentUser } from '../common/decorators/auth.decorators';
 import { EventsService } from './events.service';
 import {
   AddEventMemberDto,
+  CreateAnnouncementDto,
   CreateChapterDto,
   CreateEventDocumentDto,
   CreateEventDto,
@@ -152,6 +166,59 @@ export class EventsController {
     @Body() dto: CreateEventDocumentDto,
   ) {
     return this.eventsService.addDocument(user.sub, user.name, eventId, dto);
+  }
+
+  @Post('events/:eventId/documents/upload')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: memoryStorage(),
+      limits: { fileSize: 15 * 1024 * 1024 },
+    }),
+  )
+  uploadDocument(
+    @CurrentUser() user: AuthUserPayload,
+    @Param('eventId') eventId: string,
+    @UploadedFile() file: Express.Multer.File,
+    @Body('title') title?: string,
+    @Body('docType') docType?: string,
+  ) {
+    return this.eventsService.uploadDocument(user.sub, user.name, eventId, file, {
+      title,
+      docType,
+    });
+  }
+
+  @Post('events/:eventId/cover/upload')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: memoryStorage(),
+      limits: { fileSize: 10 * 1024 * 1024 },
+    }),
+  )
+  uploadCover(
+    @CurrentUser() user: AuthUserPayload,
+    @Param('eventId') eventId: string,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    return this.eventsService.uploadCoverImage(user.sub, user.name, eventId, file);
+  }
+
+  @Post('events/:eventId/announcements')
+  createAnnouncement(
+    @CurrentUser() user: AuthUserPayload,
+    @Param('eventId') eventId: string,
+    @Body() dto: CreateAnnouncementDto,
+  ) {
+    return this.eventsService.createAnnouncement(user.sub, user.name, eventId, dto);
+  }
+
+  @Delete('events/:eventId/announcements/:annId')
+  deleteAnnouncement(
+    @CurrentUser() user: AuthUserPayload,
+    @Param('eventId') eventId: string,
+    @Param('annId') annId: string,
+  ) {
+    return this.eventsService.deleteAnnouncement(user.sub, eventId, annId);
   }
 
   @Delete('events/:eventId/documents/:docId')

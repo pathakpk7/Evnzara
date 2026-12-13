@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, QrCode, ShieldAlert } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
+import { QrCameraScanner } from '@/components/QrCameraScanner';
 
 interface CommandStats {
   capacity: number;
@@ -135,10 +136,14 @@ export function CommandTab({ eventId }: { eventId: string }) {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Live QR Check-In Desk */}
         <div className="evz-card rounded-2xl p-5 space-y-4">
-          <h3 className="text-sm font-bold flex items-center gap-2">
-            <QrCode size={15} className="text-[#CFAA7C]" />
-            <span>Live QR Pass Check-In Console</span>
-          </h3>
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-bold flex items-center gap-2">
+              <QrCode size={15} className="text-[#CFAA7C]" />
+              <span>Live QR Pass Check-In Console</span>
+            </h3>
+          </div>
+
+          <QrCameraScanner onScan={(code) => handleScan(code)} />
 
           <form
             onSubmit={(e) => {

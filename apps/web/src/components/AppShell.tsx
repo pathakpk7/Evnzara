@@ -172,6 +172,7 @@ export function AppShell({ children }: AppShellProps) {
       items: [
         { href: '/tasks', label: 'Task Board', icon: CheckSquare },
         { href: '/finance', label: 'Finance Ledger', icon: Wallet },
+        { href: '/discover', label: 'Public Discover Feed', icon: Sparkles },
         { href: '/app', label: 'Pocket App Mode', icon: Smartphone },
       ],
     },

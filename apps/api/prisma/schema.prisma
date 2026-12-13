@@ -32,6 +32,7 @@ model Organization {
   currency   String   @default("INR")
   plan       String   @default("PROFESSIONAL") // FREE | STARTER | PROFESSIONAL | AGENCY_PRO | ENTERPRISE
   brandColor String   @default("#165788")
+  logoUrl    String?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
@@ -188,18 +189,20 @@ model Event {
   eventManagerName String?
   currency         String   @default("INR")
   isPublic         Boolean  @default(true)
+  accessCode       String?
   coverImageUrl    String?
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
-  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  createdBy      User            @relation("EventCreator", fields: [createdById], references: [id])
-  client         Client?         @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  organization   Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy      User                @relation("EventCreator", fields: [createdById], references: [id])
+  client         Client?             @relation(fields: [clientId], references: [id], onDelete: SetNull)
   members        EventMember[]
   chapters       EventChapter[]
   tasks          Task[]
   runOfShowItems RunOfShowItem[]
   documents      EventDocument[]
+  announcements  EventAnnouncement[]
   eventVendors   EventVendor[]
   budgetItems    BudgetItem[]
   expenses       Expense[]
@@ -294,6 +297,17 @@ model EventDocument {
   docType    String   @default("CONTRACT") // CONTRACT | PROPOSAL | FLOOR_PLAN | INVOICE | PERMIT | BRIEF
   fileUrl    String
   uploadedBy String
+  createdAt  DateTime @default(now())
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+}
+
+model EventAnnouncement {
+  id         String   @id @default(cuid())
+  eventId    String
+  authorName String
+  message    String
+  isPinned   Boolean  @default(false)
   createdAt  DateTime @default(now())
 
   event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)

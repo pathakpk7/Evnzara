@@ -1,44 +1,206 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import * as crypto from 'crypto';
 import * as QRCode from 'qrcode';
 import { PrismaService } from '../prisma/prisma.service';
 import { generatePassCode } from '../connect/connect.service';
 import { PaymentsService } from '../payments/payments.service';
+import { StorageService } from '../common/storage.service';
 import {
   ConfirmPublicOrderDto,
   CreatePublicOrderDto,
   PublicRsvpDto,
 } from './dto/public.dto';
 
+function formatIcsDate(date: Date): string {
+  return date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+}
+
+function escapeIcsText(val: string): string {
+  return val.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+}
+
 @Injectable()
 export class PublicService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly payments: PaymentsService,
+    private readonly storage: StorageService,
   ) {}
 
-  async getPublicEvent(slug: string) {
+  async discoverEvents(filters: { q?: string; city?: string; category?: string }) {
+    const q = filters.q?.trim();
+    const city = filters.city?.trim();
+    const category = filters.category?.trim();
+
+    const rows = await this.prisma.event.findMany({
+      where: {
+        isPublic: true,
+        status: { not: 'ARCHIVED' },
+        ...(city ? { city: { contains: city, mode: 'insensitive' } } : {}),
+        ...(category && category !== 'ALL' ? { category } : {}),
+        ...(q
+          ? {
+              OR: [
+                { title: { contains: q, mode: 'insensitive' } },
+                { description: { contains: q, mode: 'insensitive' } },
+                { venue: { contains: q, mode: 'insensitive' } },
+                { city: { contains: q, mode: 'insensitive' } },
+              ],
+            }
+          : {}),
+      },
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+        category: true,
+        status: true,
+        description: true,
+        venue: true,
+        city: true,
+        country: true,
+        startDate: true,
+        endDate: true,
+        capacity: true,
+        coverImageUrl: true,
+        currency: true,
+        accessCode: true,
+        organization: { select: { name: true, slug: true, brandColor: true, logoUrl: true } },
+        ticketTiers: {
+          where: { isActive: true },
+          select: { price: true, currency: true },
+          orderBy: { price: 'asc' },
+          take: 1,
+        },
+        _count: { select: { guests: true, chapters: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 48,
+    });
+
+    return rows.map(({ accessCode, ...rest }) => ({
+      ...rest,
+      isPrivate: Boolean(accessCode),
+    }));
+  }
+
+  async getPublicEvent(slug: string, code?: string) {
     const event = await this.prisma.event.findUnique({
       where: { slug },
       include: {
-        organization: { select: { name: true, slug: true, brandColor: true } },
+        organization: { select: { name: true, slug: true, brandColor: true, logoUrl: true } },
         chapters: { orderBy: { sortOrder: 'asc' } },
+        announcements: { orderBy: [{ isPinned: 'desc' }, { createdAt: 'desc' }], take: 20 },
         ticketTiers: { where: { isActive: true }, orderBy: { price: 'asc' } },
         mediaAssets: {
           where: { moderationStatus: 'APPROVED' },
           orderBy: { createdAt: 'desc' },
           take: 24,
         },
+        _count: { select: { guests: true } },
       },
     });
     if (!event || !event.isPublic) {
       throw new NotFoundException('Public event microsite not found');
     }
+
+    if (event.accessCode && code?.trim() !== event.accessCode) {
+      return {
+        locked: true,
+        invalidCode: Boolean(code?.trim()),
+        id: event.id,
+        title: event.title,
+        slug: event.slug,
+        category: event.category,
+        venue: event.venue,
+        city: event.city,
+        country: event.country,
+        startDate: event.startDate,
+        endDate: event.endDate,
+        coverImageUrl: event.coverImageUrl,
+        organization: event.organization,
+      };
+    }
+
+    const { accessCode: _secret, ...safeEvent } = event;
+    return { ...safeEvent, locked: false };
+  }
+
+  private async getUnlockedEvent(slug: string, code?: string) {
+    const event = await this.prisma.event.findUnique({
+      where: { slug },
+      include: {
+        organization: { select: { name: true, slug: true, brandColor: true, logoUrl: true } },
+      },
+    });
+    if (!event || !event.isPublic) {
+      throw new NotFoundException('Public event microsite not found');
+    }
+    if (event.accessCode && code?.trim() !== event.accessCode) {
+      throw new ForbiddenException('Private event access code is required or invalid');
+    }
     return event;
   }
 
+  async getCalendarIcs(slug: string, code?: string) {
+    const event = await this.getUnlockedEvent(slug, code);
+    const lines = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//EVNZARA//Event Calendar//EN',
+      'CALSCALE:GREGORIAN',
+      'METHOD:PUBLISH',
+      'BEGIN:VEVENT',
+      `UID:${event.id}@evnzara`,
+      `DTSTAMP:${formatIcsDate(new Date())}`,
+      `DTSTART:${formatIcsDate(event.startDate)}`,
+      `DTEND:${formatIcsDate(event.endDate)}`,
+      `SUMMARY:${escapeIcsText(event.title)}`,
+      `DESCRIPTION:${escapeIcsText(event.description || `${event.title} hosted by ${event.organization.name}`)}`,
+      `LOCATION:${escapeIcsText(`${event.venue}, ${event.city}, ${event.country}`)}`,
+      'END:VEVENT',
+      'END:VCALENDAR',
+    ];
+    return lines.join('\r\n');
+  }
+
+  async uploadGuestMemory(
+    slug: string,
+    file: Express.Multer.File,
+    meta: { title?: string; caption?: string; uploaderName?: string; code?: string },
+  ) {
+    const event = await this.getUnlockedEvent(slug, meta.code);
+    if (!file) throw new BadRequestException('Image file is required');
+    if (!file.mimetype.startsWith('image/')) {
+      throw new BadRequestException('Only image uploads are allowed on public galleries');
+    }
+
+    const fileUrl = await this.storage.uploadBuffer(
+      `evnzara/events/${event.id}/guest`,
+      file,
+      'image',
+    );
+
+    return this.prisma.mediaAsset.create({
+      data: {
+        eventId: event.id,
+        title: meta.title?.trim() || file.originalname,
+        caption: meta.caption?.trim() || null,
+        fileUrl,
+        mimeType: file.mimetype,
+        uploadedBy: meta.uploaderName?.trim() || 'Guest',
+        moderationStatus: 'PENDING',
+      },
+    });
+  }
+
   async submitRsvp(slug: string, dto: PublicRsvpDto) {
-    const event = await this.getPublicEvent(slug);
+    const event = await this.getUnlockedEvent(slug, dto.accessCode);
     const inviteCode = `INV-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
 
     const result = await this.prisma.$transaction(async (tx) => {
@@ -50,6 +212,7 @@ export class PublicService {
           phone: dto.phone?.trim(),
           segment: 'GENERAL',
           rsvpStatus: dto.rsvpStatus,
+          chapterAccess: dto.chapterAccess?.trim() || 'ALL',
           plusOnes: dto.plusOnes ?? 0,
           dietaryNotes: dto.dietaryNotes?.trim(),
           inviteCode,
@@ -91,7 +254,7 @@ export class PublicService {
   }
 
   async createTicketOrder(slug: string, dto: CreatePublicOrderDto) {
-    const event = await this.getPublicEvent(slug);
+    const event = await this.getUnlockedEvent(slug, dto.accessCode);
     const tier = await this.prisma.ticketTier.findFirst({
       where: { id: dto.tierId, eventId: event.id, isActive: true },
     });

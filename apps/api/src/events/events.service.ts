@@ -1,9 +1,11 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AccessControlService } from '../common/access-control.service';
 import { AuditService } from '../common/audit.service';
+import { StorageService } from '../common/storage.service';
 import {
   AddEventMemberDto,
+  CreateAnnouncementDto,
   CreateChapterDto,
   CreateEventDocumentDto,
   CreateEventDto,
@@ -31,6 +33,7 @@ export class EventsService {
     private readonly prisma: PrismaService,
     private readonly access: AccessControlService,
     private readonly audit: AuditService,
+    private readonly storage: StorageService,
   ) {}
 
   async listOrgEvents(userId: string, orgId: string) {
@@ -57,6 +60,25 @@ export class EventsService {
 
   async createEvent(userId: string, actorName: string, orgId: string, dto: CreateEventDto) {
     await this.access.assertOrgMembership(userId, orgId, ['OWNER', 'ADMIN', 'PLANNER']);
+
+    const org = await this.prisma.organization.findUnique({
+      where: { id: orgId },
+      select: { plan: true, _count: { select: { events: true } } },
+    });
+    const planEventLimit: Record<string, number> = {
+      FREE: 3,
+      STARTER: 15,
+      PROFESSIONAL: 250,
+      AGENCY_PRO: 250,
+      ENTERPRISE: 999999,
+    };
+    const maxEvents = planEventLimit[org?.plan || 'PROFESSIONAL'] ?? 250;
+    if ((org?._count.events ?? 0) >= maxEvents) {
+      throw new ForbiddenException(
+        `Your ${org?.plan || 'current'} plan allows up to ${maxEvents} events. Upgrade in Workspace Settings to create more.`,
+      );
+    }
+
     const event = await this.prisma.$transaction(async (tx) => {
       const created = await tx.event.create({
         data: {
@@ -79,6 +101,7 @@ export class EventsService {
           eventManagerName: dto.eventManagerName?.trim() || actorName,
           currency: dto.currency || 'INR',
           isPublic: dto.isPublic ?? true,
+          accessCode: dto.accessCode?.trim() || null,
         },
       });
 
@@ -127,10 +150,11 @@ export class EventsService {
     const event = await this.prisma.event.findUnique({
       where: { id: eventId },
       include: {
-        organization: { select: { id: true, name: true, currency: true, plan: true } },
+        organization: { select: { id: true, name: true, currency: true, plan: true, logoUrl: true } },
         client: { select: { id: true, name: true, companyName: true, portalToken: true } },
         members: { orderBy: { createdAt: 'asc' } },
         chapters: { orderBy: { sortOrder: 'asc' } },
+        announcements: { orderBy: [{ isPinned: 'desc' }, { createdAt: 'desc' }] },
         tasks: {
           include: { comments: { orderBy: { createdAt: 'asc' } } },
           orderBy: [{ status: 'asc' }, { dueDate: 'asc' }],
@@ -159,6 +183,7 @@ export class EventsService {
       where: { id: eventId },
       data: {
         ...dto,
+        accessCode: dto.accessCode === '' ? null : dto.accessCode?.trim(),
         clientId: dto.clientId === '' ? null : dto.clientId,
         startDate: dto.startDate ? new Date(dto.startDate) : undefined,
         endDate: dto.endDate ? new Date(dto.endDate) : undefined,
@@ -361,7 +386,105 @@ export class EventsService {
 
   async deleteDocument(userId: string, eventId: string, docId: string) {
     await this.access.assertEventAccess(userId, eventId, ['OWNER', 'ADMIN', 'PLANNER']);
-    await this.prisma.eventDocument.deleteMany({ where: { id: docId, eventId } });
+    const existing = await this.prisma.eventDocument.findFirst({ where: { id: docId, eventId } });
+    if (existing) {
+      await this.storage.deleteByUrl(existing.fileUrl);
+      await this.prisma.eventDocument.delete({ where: { id: docId } });
+    }
+    return { deleted: true };
+  }
+
+  async uploadDocument(
+    userId: string,
+    actorName: string,
+    eventId: string,
+    file: Express.Multer.File,
+    meta: { title?: string; docType?: string },
+  ) {
+    await this.access.assertEventAccess(userId, eventId, ['OWNER', 'ADMIN', 'PLANNER', 'FINANCE']);
+    if (!file) throw new BadRequestException('Document file is required');
+    const fileUrl = await this.storage.uploadBuffer(
+      `evnzara/events/${eventId}/docs`,
+      file,
+      file.mimetype.startsWith('image/') ? 'image' : 'raw',
+    );
+    return this.prisma.eventDocument.create({
+      data: {
+        eventId,
+        title: meta.title?.trim() || file.originalname,
+        docType: meta.docType?.trim() || 'GENERAL',
+        fileUrl,
+        uploadedBy: actorName,
+      },
+    });
+  }
+
+  async uploadCoverImage(
+    userId: string,
+    actorName: string,
+    eventId: string,
+    file: Express.Multer.File,
+  ) {
+    const { event } = await this.access.assertEventAccess(userId, eventId, ['OWNER', 'ADMIN', 'PLANNER']);
+    if (!file) throw new BadRequestException('Cover image file is required');
+    if (!file.mimetype.startsWith('image/')) {
+      throw new BadRequestException('Cover banner must be an image');
+    }
+    const coverImageUrl = await this.storage.uploadBuffer(
+      `evnzara/events/${eventId}/cover`,
+      file,
+      'image',
+    );
+    const updated = await this.prisma.event.update({
+      where: { id: eventId },
+      data: { coverImageUrl },
+    });
+    await this.audit.log({
+      organizationId: event.organizationId,
+      userId,
+      actorName,
+      action: 'EVENT_COVER_UPDATED',
+      entityType: 'Event',
+      entityId: eventId,
+    });
+    return updated;
+  }
+
+  async createAnnouncement(
+    userId: string,
+    actorName: string,
+    eventId: string,
+    dto: CreateAnnouncementDto,
+  ) {
+    const { event } = await this.access.assertEventAccess(userId, eventId, [
+      'OWNER',
+      'ADMIN',
+      'PLANNER',
+      'COORDINATOR',
+    ]);
+    const ann = await this.prisma.eventAnnouncement.create({
+      data: {
+        eventId,
+        authorName: actorName,
+        message: dto.message.trim(),
+        isPinned: dto.isPinned ?? false,
+      },
+    });
+    await this.audit.log({
+      organizationId: event.organizationId,
+      userId,
+      actorName,
+      action: 'ANNOUNCEMENT_POSTED',
+      entityType: 'EventAnnouncement',
+      entityId: ann.id,
+      details: ann.message.slice(0, 80),
+    });
+    return ann;
+  }
+
+  async deleteAnnouncement(userId: string, eventId: string, annId: string) {
+    await this.access.assertEventAccess(userId, eventId, ['OWNER', 'ADMIN', 'PLANNER']);
+    await this.prisma.eventAnnouncement.deleteMany({ where: { id: annId, eventId } });
     return { deleted: true };
   }
 

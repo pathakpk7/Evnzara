@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Activity, CheckCircle2, CreditCard, KeyRound, Shield, UserPlus } from 'lucide-react';
+import { Activity, Building2, CheckCircle2, CreditCard, KeyRound, Shield, Upload, UserPlus } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
-import { apiFetch, formatMoney } from '@/lib/api';
+import { API_BASE, ASSET_BASE, apiFetch, formatMoney, getStoredToken } from '@/lib/api';
 import { openRazorpayCheckout } from '@/lib/razorpay';
 
 interface OrgDetail {
@@ -13,6 +13,7 @@ interface OrgDetail {
   country: string;
   currency: string;
   plan: string;
+  logoUrl?: string | null;
   memberships: Array<{
     id: string;
     role: string;
@@ -88,8 +89,35 @@ function SettingsContent({ orgId, refreshUser }: { orgId: string; refreshUser: (
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [changingPwd, setChangingPwd] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const uploadLogo = async (file: File) => {
+    setError(null);
+    setMessage(null);
+    setUploadingLogo(true);
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const token = getStoredToken();
+      const res = await fetch(`${API_BASE}/orgs/${orgId}/logo/upload`, {
+        method: 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body: form,
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || 'Logo upload failed');
+      }
+      setMessage('Agency brand logo updated.');
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Logo upload failed');
+    } finally {
+      setUploadingLogo(false);
+    }
+  };
 
   const load = useCallback(async () => {
     try {
@@ -261,6 +289,43 @@ function SettingsContent({ orgId, refreshUser }: { orgId: string; refreshUser: (
           {error}
         </div>
       )}
+
+      {/* Agency Brand Logo */}
+      <div className="evz-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          {org.logoUrl ? (
+            <img
+              src={org.logoUrl.startsWith('http') ? org.logoUrl : `${ASSET_BASE}${org.logoUrl}`}
+              alt={org.name}
+              className="w-14 h-14 rounded-2xl object-cover border border-[#CFAA7C]/40 bg-black/40"
+            />
+          ) : (
+            <div className="w-14 h-14 rounded-2xl bg-[#CFAA7C]/15 border border-[#CFAA7C]/30 flex items-center justify-center">
+              <Building2 size={22} className="text-[#CFAA7C]" />
+            </div>
+          )}
+          <div>
+            <div className="text-sm font-bold">{org.name} Branding</div>
+            <div className="text-xs text-white/55">
+              Displayed on public event microsites (/e/), client portals & PDF exports.
+            </div>
+          </div>
+        </div>
+        <label className="evz-btn-gold px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-2 cursor-pointer self-start sm:self-center">
+          <Upload size={13} />
+          <span>{uploadingLogo ? 'Uploading...' : 'Upload Agency Logo'}</span>
+          <input
+            type="file"
+            accept="image/*"
+            disabled={uploadingLogo}
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) uploadLogo(f);
+            }}
+          />
+        </label>
+      </div>
 
       {/* Team Members */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
