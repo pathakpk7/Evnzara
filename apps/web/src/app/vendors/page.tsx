@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { BadgeCheck, ExternalLink, Mail, MapPin, Phone, Plus, Trash2 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { apiFetch } from '@/lib/api';
+import Folder from '@/components/Folder';
 
 interface VendorItem {
   id: string;
@@ -216,7 +217,65 @@ function VendorsDirectoryContent({ orgId }: { orgId: string }) {
           </button>
         </form>
 
-        <div className="lg:col-span-2 space-y-3">
+        <div className="lg:col-span-2 space-y-4">
+          {vendors.length > 0 && (
+            <div className="evz-card rounded-2xl p-5 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs font-bold uppercase tracking-wider text-[#CFAA7C]">
+                    Interactive Vendor Dossiers
+                  </div>
+                  <p className="text-[11px] text-white/55">
+                    Click a folder to fan out supplier sheets or drag cards onto your desk.
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center justify-around gap-8 py-4">
+                {(() => {
+                  const verifiedList = vendors.filter((v) => v.verified);
+                  const marketList = vendors.filter((v) => v.publicListed);
+                  const folders = [
+                    {
+                      label: `All Suppliers (${vendors.length})`,
+                      color: '#165788',
+                      list: vendors.slice(0, 6),
+                    },
+                    {
+                      label: `Verified (${verifiedList.length})`,
+                      color: '#2e7d6b',
+                      list: (verifiedList.length ? verifiedList : vendors).slice(0, 6),
+                    },
+                    {
+                      label: `Marketplace (${marketList.length})`,
+                      color: '#9c784d',
+                      list: (marketList.length ? marketList : vendors).slice(0, 6),
+                    },
+                  ];
+                  return folders.map((f) => (
+                    <Folder
+                      key={f.label}
+                      label={f.label}
+                      variant="glass"
+                      mode="flap"
+                      color={f.color}
+                      size={0.92}
+                      items={f.list.map((v) => ({
+                        title: v.name,
+                        description: `${v.category} • ${v.city}${v.pricingInfo ? ` • ${v.pricingInfo}` : ''}`,
+                        portalToken: v.portalToken,
+                      }))}
+                      onItemClick={(item: { portalToken?: string | null }) => {
+                        if (item?.portalToken) {
+                          window.open(`/vendor-portal/${item.portalToken}`, '_blank', 'noopener,noreferrer');
+                        }
+                      }}
+                    />
+                  ));
+                })()}
+              </div>
+            </div>
+          )}
+
           {loading ? (
             <div className="evz-card rounded-2xl p-8 text-center text-sm text-white/55">
               Loading vendors...

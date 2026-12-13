@@ -23,6 +23,8 @@ import {
 import { EvnzaraMark } from '@/components/EvnzaraMark';
 import Vortex from '@/components/Vortex';
 import FlexCarousel from '@/components/FlexCarousel';
+import SpecularButton from '@/components/SpecularButton';
+import { LandingOptionWheel } from '@/components/LandingOptionWheel';
 
 const SUITE_ITEMS = [
   {
@@ -186,19 +188,32 @@ export default function HomePage() {
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-4">
-              <Link
+              <SpecularButton
                 href="/auth"
-                className="evz-btn-primary px-6 py-3 rounded-xl text-sm font-semibold inline-flex items-center gap-2"
+                size="md"
+                radius={14}
+                tint="#165788"
+                tintOpacity={0.55}
+                textColor="#ffffff"
+                lineColor="#9fd1f5"
+                baseColor="#2b5a84"
               >
                 <span>Open Agency Workspace</span>
                 <ArrowRight size={16} />
-              </Link>
-              <Link
+              </SpecularButton>
+              <SpecularButton
                 href="/e/evnzara-horizon-2026"
-                className="evz-btn-gold px-6 py-3 rounded-xl text-sm font-semibold inline-flex items-center gap-2 bg-[#050D16]/60 backdrop-blur"
+                size="md"
+                radius={14}
+                tint="#050D16"
+                tintOpacity={0.65}
+                blur={10}
+                textColor="#CFAA7C"
+                lineColor="#CFAA7C"
+                baseColor="#5f4e39"
               >
                 <span>Preview Guest Microsite (/e/...)</span>
-              </Link>
+              </SpecularButton>
             </div>
           </div>
         </div>
@@ -232,6 +247,26 @@ export default function HomePage() {
             autoplay={true}
             interval={4.5}
           />
+        </div>
+      </section>
+
+      {/* Interactive OptionWheel Module Explorer */}
+      <section className="py-14 lg:py-20 border-b border-white/10 bg-[#050D16]/45">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <div className="text-xs font-semibold uppercase tracking-widest text-[#CFAA7C]">
+                Interactive Platform Explorer
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-bold mt-1">
+                Spin through every layer of EVNZARA EventOS
+              </h2>
+            </div>
+            <p className="text-xs text-white/55">
+              Drag, wheel-scroll, or click any module on the dial
+            </p>
+          </div>
+          <LandingOptionWheel />
         </div>
       </section>
 
@@ -613,14 +648,19 @@ export default function HomePage() {
                     ))}
                   </ul>
                 </div>
-                <Link
+                <SpecularButton
                   href="/auth"
-                  className={`w-full py-2.5 rounded-xl text-xs font-semibold text-center ${
-                    tier.featured ? 'evz-btn-gold' : 'evz-btn-primary'
-                  }`}
+                  size="sm"
+                  radius={12}
+                  tint={tier.featured ? '#CFAA7C' : '#165788'}
+                  tintOpacity={tier.featured ? 0.16 : 0.35}
+                  textColor={tier.featured ? '#CFAA7C' : '#ffffff'}
+                  lineColor={tier.featured ? '#CFAA7C' : '#9fd1f5'}
+                  baseColor={tier.featured ? '#6e5a40' : '#2a4d6d'}
+                  className="w-full"
                 >
-                  Get Started
-                </Link>
+                  <span>Get Started</span>
+                </SpecularButton>
               </div>
             ))}
           </div>
@@ -638,20 +678,32 @@ export default function HomePage() {
             Ready to centralize every event from brief to balance sheet?
           </h2>
           <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
-            <Link
+            <SpecularButton
               href="/auth"
-              className="evz-btn-primary px-6 py-3 rounded-xl text-sm font-semibold inline-flex items-center gap-2"
+              size="md"
+              radius={14}
+              tint="#165788"
+              tintOpacity={0.55}
+              textColor="#ffffff"
+              lineColor="#9fd1f5"
+              baseColor="#2b5a84"
             >
               <span>Launch Agency Studio</span>
               <ArrowRight size={16} />
-            </Link>
-            <Link
+            </SpecularButton>
+            <SpecularButton
               href="/discover"
-              className="evz-btn-gold px-6 py-3 rounded-xl text-sm font-semibold inline-flex items-center gap-2"
+              size="md"
+              radius={14}
+              tint="#CFAA7C"
+              tintOpacity={0.14}
+              textColor="#CFAA7C"
+              lineColor="#CFAA7C"
+              baseColor="#5f4e39"
             >
               <BarChart3 size={15} />
               <span>Browse Live Public Events</span>
-            </Link>
+            </SpecularButton>
           </div>
         </div>
       </section>

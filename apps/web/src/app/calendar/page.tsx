@@ -6,6 +6,7 @@ import { Calendar as CalendarIcon, MapPin, Users } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { apiFetch } from '@/lib/api';
 import type { EventSummary } from '@/lib/types';
+import AccordionGallery from '@/components/AccordionGallery';
 
 function CalendarContent({ orgId }: { orgId: string }) {
   const [events, setEvents] = useState<EventSummary[]>([]);
@@ -26,6 +27,31 @@ function CalendarContent({ orgId }: { orgId: string }) {
     grouped[monthKey].push(ev);
   }
 
+  const fallbackArt = [
+    '/cards/studio.svg',
+    '/cards/connect.svg',
+    '/cards/command.svg',
+    '/cards/vendors.svg',
+    '/cards/memories.svg',
+    '/cards/ai.svg',
+  ];
+
+  const galleryItems =
+    events.length > 0
+      ? events.slice(0, 6).map((ev, i) => ({
+          image: fallbackArt[i % fallbackArt.length],
+          label: `${ev.title} (${new Date(ev.startDate).toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric',
+          })})`,
+          link: `/events/${ev.id}`,
+        }))
+      : [
+          { image: '/cards/studio.svg', label: 'Create Your First Event in Studio', link: '/dashboard' },
+          { image: '/cards/connect.svg', label: 'Launch Guest Microsites', link: '/dashboard' },
+          { image: '/cards/command.svg', label: 'Run Live Gate Check-In', link: '/dashboard' },
+        ];
+
   return (
     <div className="space-y-6">
       <div>
@@ -33,6 +59,25 @@ function CalendarContent({ orgId }: { orgId: string }) {
         <p className="text-sm text-white/60 mt-1">
           Chronological production timeline across all active and upcoming events.
         </p>
+      </div>
+
+      {/* Interactive Event Timeline AccordionGallery */}
+      <div className="evz-card rounded-3xl p-4 sm:p-5 space-y-3">
+        <div className="flex items-center justify-between text-xs">
+          <span className="font-semibold uppercase tracking-widest text-[#CFAA7C]">
+            Upcoming Slate Gallery
+          </span>
+          <span className="text-white/50">Hover or tap any panel to preview, click active panel to open workspace</span>
+        </div>
+        <AccordionGallery
+          items={galleryItems}
+          defaultIndex={0}
+          height={300}
+          expandRatio={0.5}
+          accentColor="#CFAA7C"
+          overlayColor="#050D16"
+          trigger="hover"
+        />
       </div>
 
       {Object.keys(grouped).length === 0 ? (

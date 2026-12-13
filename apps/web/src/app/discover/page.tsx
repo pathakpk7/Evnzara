@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { API_BASE, ASSET_BASE, formatMoney } from '@/lib/api';
 import { EvnzaraMark } from '@/components/EvnzaraMark';
+import DriftWall from '@/components/DriftWall';
 
 interface DiscoverEventCard {
   id: string;
@@ -155,6 +156,55 @@ export default function DiscoverEventsPage() {
                 </option>
               ))}
             </select>
+          </div>
+        </section>
+
+        {/* Live 3D Visual DriftWall of Discovered Events */}
+        <section className="space-y-3">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-semibold uppercase tracking-widest text-[#CFAA7C]">
+              Live Showcase Wall
+            </span>
+            <span className="text-white/50">Hover any card to lift &amp; click to open its microsite</span>
+          </div>
+          <div className="h-[320px] sm:h-[380px] rounded-3xl overflow-hidden border border-white/10 bg-[#050D16]">
+            <DriftWall
+              items={(() => {
+                const fallbacks = [
+                  '/cards/studio.svg',
+                  '/cards/connect.svg',
+                  '/cards/command.svg',
+                  '/cards/memories.svg',
+                  '/cards/vendors.svg',
+                ];
+                if (events.length === 0) {
+                  return [...fallbacks, ...fallbacks].map((image, idx) => ({
+                    image,
+                    title: `EVNZARA Experience ${idx + 1}`,
+                    href: undefined,
+                  }));
+                }
+                const mapped = events.map((ev, idx) => ({
+                  image: ev.coverImageUrl
+                    ? ev.coverImageUrl.startsWith('http')
+                      ? ev.coverImageUrl
+                      : `${ASSET_BASE}${ev.coverImageUrl}`
+                    : fallbacks[idx % fallbacks.length],
+                  title: ev.title,
+                  href: `/e/${ev.slug}`,
+                }));
+                while (mapped.length < 10) {
+                  mapped.push(...mapped.slice(0, Math.min(mapped.length, 10 - mapped.length)));
+                }
+                return mapped;
+              })()}
+              columns={5}
+              tileWidth={195}
+              tileHeight={128}
+              gap={16}
+              overlayColor="#050D16"
+              speed={36}
+            />
           </div>
         </section>
 
